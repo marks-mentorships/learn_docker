@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>docker logs and docker exec</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>docker logs and docker exec</h1>
+<p>A container runs apart from your terminal. When something goes wrong inside it, you need two tools. <code>docker logs</code> shows what it printed. <code>docker exec</code> runs a command inside it.</p>
+<p><img alt="A container box holds two processes. The main process is nginx: what it writes to stdout and stderr goes to docker logs. A second small process, sh, is started from outside by docker exec." src="../../images/stage2/logs_and_exec/01_logs_and_exec.png" /></p>
+<h2>Read what a container printed</h2>
+<p>Start a web server to look at:</p>
+<pre><code class="language-bash">docker run -d --name dlearn-web nginx:1.30.9-alpine
+docker logs --tail 3 dlearn-web
+</code></pre>
+<pre><code class="language-text">2026/12/22 13:15:24 [notice] 1#1: start worker process 38
+2026/12/22 13:15:24 [notice] 1#1: start worker process 39
+2026/12/22 13:15:24 [notice] 1#1: start worker process 40
+</code></pre>
+<p>Your times and numbers will differ.</p>
+<p><code>docker logs</code> shows what the <strong>main process</strong> wrote to <strong>stdout</strong> (normal output) and <strong>stderr</strong> (errors and warnings).</p>
+<ul>
+<li><code>--tail 20</code> shows only the last 20 lines.</li>
+<li><code>-f</code> follows the log and prints new lines as they come. <code>Ctrl+C</code> stops following. The container keeps running.</li>
+<li><code>--since 10m</code> shows the lines of the last 10 minutes.</li>
+</ul>
+<p>To search a log, send both outputs through the pipe. A plain <code>|</code> passes on stdout only, so add <code>2&gt;&amp;1</code>:</p>
+<pre><code class="language-bash">docker logs dlearn-web 2&gt;&amp;1 | grep &quot;nginx/&quot;
+</code></pre>
+<p><code>docker logs</code> also works on a stopped container. <code>docker ps -a</code> lists stopped containers too. Its <code>STATUS</code> column shows the exit code, for example <code>Exited (3)</code>.</p>
+<h2>When the log is empty</h2>
+<p><code>docker logs</code> does not see a file. A program that writes its log to a file inside the container shows nothing here.</p>
+<p>Python can also hold lines back. With no terminal attached, it <strong>buffers</strong> normal output: it keeps lines in memory and writes them later. This job prints two lines, then waits:</p>
+<pre><code class="language-bash">docker run -d --name dlearn-job python:3.13.18-slim-bookworm python -c 'import sys,time; print(&quot;job started&quot;); print(&quot;warning: 2 cities have no bookings&quot;, file=sys.stderr); time.sleep(600)'
+docker logs dlearn-job
+</code></pre>
+<pre><code class="language-text">warning: 2 cities have no bookings
+</code></pre>
+<p>The warning went to stderr, which is written at once. <code>job started</code> is still in memory. Remove the job with <code>docker rm -f dlearn-job</code> and run it again with <code>python -u</code>:</p>
+<pre><code class="language-text">job started
+warning: 2 cities have no bookings
+</code></pre>
+<p><code>-u</code> turns buffering off. Remove this job too when you have read it. The variable <code>PYTHONUNBUFFERED=1</code> does the same. Without it, error lines can also appear <strong>before</strong> normal lines in a log. So read the whole log, not only its end.</p>
+<h2>Run a command inside</h2>
+<p><code>docker exec</code> starts a second process in a <strong>running</strong> container:</p>
+<pre><code class="language-bash">docker exec -it dlearn-web sh
+</code></pre>
+<ul>
+<li><code>-i</code> keeps your keyboard connected.</li>
+<li><code>-t</code> gives the shell a terminal, so you see a prompt.</li>
+<li><code>sh</code> is the command to run. Alpine images have <code>sh</code>, not <code>bash</code>.</li>
+</ul>
+<pre><code class="language-text">/ # ls /usr/share/nginx/html
+50x.html    index.html
+/ # exit
+</code></pre>
+<p><code>exit</code> ends the shell, not the container. For one command you do not need <code>-it</code>:</p>
+<pre><code class="language-bash">docker exec dlearn-web ls /usr/share/nginx/html
+</code></pre>
+<p>On a stopped container, <code>docker exec</code> fails with <code>Error response from daemon: container &lt;id&gt; is not running</code>.</p>
+<h2>Who handles the <code>&gt;</code>?</h2>
+<pre><code class="language-bash">docker exec dlearn-web echo hello &gt; note.txt
+</code></pre>
+<p>Your own shell reads <code>&gt;</code> first. It runs <code>docker exec</code> and saves the output in <code>note.txt</code> <strong>on your computer</strong>. Nothing is written in the container.</p>
+<p>To redirect inside the container, give the whole line to a shell there:</p>
+<pre><code class="language-bash">docker exec dlearn-web sh -c 'echo hello &gt; /usr/share/nginx/html/note.txt'
+docker exec dlearn-web cat /usr/share/nginx/html/note.txt
+</code></pre>
+<pre><code class="language-text">hello
+</code></pre>
+<p><code>sh -c</code> means: run this text as a command line. The single quotes stop your shell from reading the <code>&gt;</code>.</p>
+<h2>Changes do not last</h2>
+<p>A change made with <code>docker exec</code> lives in that one container. Remove the container, start a new one from the same image, and <code>note.txt</code> is gone. To make a change stay, fix the image. Stage 4 shows how.</p>
+<p>Clean up:</p>
+<pre><code class="language-bash">docker rm -f dlearn-web
+</code></pre>
+<h2>Common mistakes</h2>
+<ul>
+<li>Running <code>docker exec</code> on a stopped container. Use <code>docker logs</code> there.</li>
+<li>Typing <code>bash</code> in an alpine image. Use <code>sh</code>.</li>
+<li>Leaving out the quotes after <code>sh -c</code>.</li>
+<li>Reading an empty log as &ldquo;nothing happened&rdquo;. Check buffering and log files.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>docker inspect and --format</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>docker inspect and &ndash;format</h1>
+<p>Docker stores many facts about each container: its state, its settings, its network. <code>docker inspect</code> shows all of them. <code>--format</code> picks out one.</p>
+<p><img alt="A tree of the docker inspect output. The top splits into State, Config and HostConfig. A highlighted path goes from the top through HostConfig to Memory, and is written below as .HostConfig.Memory." src="../../images/stage2/inspect_format/01_path_to_memory.png" /></p>
+<h2>Everything, as JSON</h2>
+<p>Start a web server with a memory limit:</p>
+<pre><code class="language-bash">docker run -d --name dlearn-web --memory 256m nginx:1.30.9-alpine
+docker inspect dlearn-web
+</code></pre>
+<p>The answer is long <strong>JSON</strong>: names and values, grouped in blocks inside <code>{ }</code>. A few lines of it:</p>
+<pre><code class="language-text">&quot;State&quot;: {
+    &quot;Status&quot;: &quot;running&quot;,
+    &quot;Running&quot;: true,
+</code></pre>
+<p>The blocks you will use most:</p>
+<table>
+<thead>
+<tr>
+<th>Block</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Config</code></td>
+<td>what the image and you asked for: image name, command, variables</td>
+</tr>
+<tr>
+<td><code>HostConfig</code></td>
+<td>how your computer runs it: limits, published ports</td>
+</tr>
+<tr>
+<td><code>State</code></td>
+<td>what happened: running or not, exit code</td>
+</tr>
+<tr>
+<td><code>NetworkSettings</code></td>
+<td>ports and networks</td>
+</tr>
+<tr>
+<td><code>Mounts</code></td>
+<td>storage connected to the container</td>
+</tr>
+</tbody>
+</table>
+<p>To scroll and search the output, use <code>docker inspect dlearn-web | less</code>. Type <code>/</code>, then a word, then Enter. Press <code>q</code> to leave.</p>
+<h2>One value with <code>--format</code></h2>
+<p>Write the path to the value, with a dot before each name, inside <code>{{ }}</code>:</p>
+<pre><code class="language-bash">docker inspect --format '{{.State.Status}}' dlearn-web
+docker inspect --format '{{.Config.Image}}' dlearn-web
+docker inspect --format '{{.HostConfig.LogConfig.Type}}' dlearn-web
+</code></pre>
+<pre><code class="language-text">running
+nginx:1.30.9-alpine
+json-file
+</code></pre>
+<ul>
+<li>The first dot means &ldquo;start at the top&rdquo;.</li>
+<li>A block inside a block adds one more name, as in the third line.</li>
+<li>Names are <strong>case-sensitive</strong>. <code>.State.status</code> fails with <code>map has no entry for key "status"</code>.</li>
+<li>Single quotes keep your shell away from the braces.</li>
+</ul>
+<p>You can put your own text around the braces. <code>'state={{.State.Status}}'</code> prints <code>state=running</code>.</p>
+<p><code>json</code> prints a whole part as JSON. It is useful for lists:</p>
+<pre><code class="language-bash">docker inspect --format '{{json .Config.Env}}' dlearn-web
+</code></pre>
+<pre><code class="language-text">[&quot;PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin&quot;,&quot;NGINX_VERSION=1.30.9&quot;,&quot;PKG_RELEASE=1&quot;,&quot;DYNPKG_RELEASE=1&quot;,&quot;NJS_VERSION=1.0.2&quot;,&quot;NJS_RELEASE=1&quot;,&quot;ACME_VERSION=0.4.2&quot;]
+</code></pre>
+<p>Memory is shown in <strong>bytes</strong>:</p>
+<pre><code class="language-bash">docker inspect --format '{{.HostConfig.Memory}}' dlearn-web
+</code></pre>
+<pre><code class="language-text">268435456
+</code></pre>
+<p>That is 256 times 1024 times 1024. A <code>0</code> means no limit.</p>
+<h2>Copy files in and out</h2>
+<p><code>docker cp</code> copies a file between your computer and a container. The container side is written <code>NAME:/path</code>. The source comes first, then the target.</p>
+<pre><code class="language-bash">docker cp dlearn-web:/etc/nginx/nginx.conf ./nginx.conf
+echo 'hello from An' &gt; hello.html
+docker cp ./hello.html dlearn-web:/usr/share/nginx/html/hello.html
+</code></pre>
+<p>In a terminal, each copy prints a line that starts with <code>Successfully copied</code>.</p>
+<p><code>docker cp</code> works on stopped containers too. <code>docker exec</code> does not.</p>
+<pre><code class="language-bash">docker stop dlearn-web
+docker cp dlearn-web:/usr/share/nginx/html/index.html .
+head -4 index.html
+</code></pre>
+<pre><code class="language-text">&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+&lt;title&gt;Welcome to nginx!&lt;/title&gt;
+</code></pre>
+<p>The files stay in a stopped container until you remove it with <code>docker rm</code>.</p>
+<h2>Worked example</h2>
+<p>You want to know if the server is still running. In the full JSON you find <code>"Status"</code> under <code>"State"</code>. So the path is <code>.State.Status</code>:</p>
+<pre><code class="language-bash">docker inspect --format '{{.State.Status}}' dlearn-web
+</code></pre>
+<pre><code class="language-text">exited
+</code></pre>
+<p>Clean up:</p>
+<pre><code class="language-bash">docker rm -f dlearn-web
+rm nginx.conf hello.html index.html
+</code></pre>
+<h2>Common mistakes</h2>
+<ul>
+<li>Leaving out the first dot: <code>{{State.Status}}</code>.</li>
+<li>Wrong capitals: <code>.state.status</code> instead of <code>.State.Status</code>.</li>
+<li>Double quotes inside double quotes. Put the template in single quotes.</li>
+<li>Removing a stopped container before you copy your file out.</li>
+<li>Swapping source and target in <code>docker cp</code>.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>

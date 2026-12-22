@@ -1,0 +1,113 @@
+topic: stage2
+questions:
+  - id: stage2_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "A program in a container writes all its messages to `/var/log/job.log`. It prints nothing. What does `docker logs` show?"
+    options:
+      a: "Nothing: it shows only stdout and stderr"
+      b: "The last lines of that file, read from inside"
+      c: "Every log file under `/var/log` in the container"
+      d: "An error that says the container has no logs"
+    answer: a
+    explanation: |
+      `docker logs` shows what the main process wrote to stdout and stderr. It does not read files in the container.
+    related_item: logs_and_exec
+
+  - id: stage2_02
+    difficulty: easy
+    type: multiple_choice
+    prompt: "A loader container stopped with exit code 1 an hour ago. You have not removed it. How do you see what it printed?"
+    options:
+      a: "Start it again, because logs exist only while it runs"
+      b: "Run `docker logs`, the same as for a running one"
+      c: "Run `docker exec` with its name and `cat` the log"
+      d: "You cannot: the log is deleted when it stops"
+    answer: b
+    explanation: |
+      `docker logs` works on stopped containers. The log goes away when the container is removed. `docker exec` needs a running container.
+    related_item: read_logs
+
+  - id: stage2_03
+    difficulty: medium
+    type: multiple_choice
+    prompt: "You run `docker exec dlearn-web ls` and `dlearn-web` is stopped. What happens?"
+    options:
+      a: "Docker starts the container, runs `ls` and stops it"
+      b: "`ls` lists the files of the image instead"
+      c: "Docker says that the container is not running"
+      d: "`ls` runs on your computer in the current folder"
+    answer: c
+    explanation: |
+      `docker exec` starts a second process next to the main process, so the container must be running.
+    related_item: exec_inside
+
+  - id: stage2_04
+    difficulty: medium
+    type: multiple_choice
+    prompt: "What does `docker exec dlearn-web echo ok > ok.txt` do?"
+    options:
+      a: "Makes `ok.txt` inside the container, in its working folder"
+      b: "Makes `ok.txt` both in the container and on your computer"
+      c: "Fails, because `docker exec` does not allow the `>` sign"
+      d: "Makes `ok.txt` on your computer, in your current folder"
+    answer: d
+    explanation: |
+      Your own shell handles `>` before Docker sees the command. To write inside the container, use `sh -c 'echo ok > ok.txt'`.
+    related_item: exec_inside
+
+  - id: stage2_05
+    difficulty: medium
+    type: multiple_choice
+    prompt: "You fixed a config file with `docker exec`. Then you run `docker rm` on the container and start a new one from the same image. What is in the file?"
+    options:
+      a: "The old content that comes from the image"
+      b: "Your fix, because Docker saves it to the image"
+      c: "Your fix, if both containers have the same name"
+      d: "Nothing, because the file is now empty"
+    answer: a
+    explanation: |
+      A change made with `docker exec` lives in that one container. A new container starts from the unchanged image.
+    related_item: logs_and_exec
+
+  - id: stage2_06
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A container was started with `--memory 128m`. In which block of `docker inspect` is that limit?"
+    options:
+      a: "`Config`"
+      b: "`HostConfig`"
+      c: "`State`"
+      d: "`NetworkSettings`"
+    answer: b
+    explanation: |
+      `HostConfig` holds how your computer runs the container, limits included. The path is `.HostConfig.Memory`, in bytes.
+    related_item: inspect_fields
+
+  - id: stage2_07
+    difficulty: easy
+    type: multiple_choice
+    prompt: "A container wrote a report and then stopped. What can `docker cp` do here that `docker exec` cannot?"
+    options:
+      a: "Start the container again and keep it running"
+      b: "Print the log that the main process wrote"
+      c: "Copy the report out without starting it"
+      d: "Turn the report file into a new image"
+    answer: c
+    explanation: |
+      `docker cp` works on running and stopped containers. `docker exec` only works on running ones.
+    related_item: copy_out
+
+  - id: stage2_08
+    difficulty: medium
+    type: multiple_choice
+    prompt: "`docker inspect --format '{{.State.status}}' dlearn-web` fails. What is wrong?"
+    options:
+      a: "The template needs double quotes around it"
+      b: "`--format` only works on stopped containers"
+      c: "The path must not start with a dot"
+      d: "Names are case-sensitive: it is `Status`"
+    answer: d
+    explanation: |
+      The names in the path must match the JSON exactly, capitals included: `{{.State.Status}}`.
+    related_item: inspect_format
