@@ -16,5 +16,5 @@ rect(150,660,820,300); text('compose.yaml',560,735,50);
 text('${WEB_PORT:-18088}',560,825,44); text('environment:',560,905,44);
 rect(1350,720,500,220); text('the container',1600,845,50);
 arrow([[760,890],[1050,875],[1340,850]]);
-text('only this gets in',1160,820,42);
+text('sets a variable',1160,820,42);
 signature();

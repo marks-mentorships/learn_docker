@@ -20,7 +20,14 @@ Compose looks in your **shell** first, then in a file called `.env` next to `com
 
 ![Three boxes in a row: your shell, then the .env file, then the default. The first one that has a value fills in compose.yaml. A separate arrow goes from environment in compose.yaml into the container.](../../images/stage6/env_files/01_where_values_come_from.png)
 
-Try it with this `compose.yaml`:
+Try it in a new folder of its own, not in an exercise folder. The commands below write `compose.yaml` and `.env`, and would overwrite the files there.
+
+```bash
+mkdir ~/env-demo
+cd ~/env-demo
+```
+
+Save this as `compose.yaml` in it:
 
 ```yaml
 name: dlearn-var
@@ -98,13 +105,22 @@ Another way is `env_file: app.env` in the service. It puts **every** line of tha
 
 ## A missing value
 
-Remove `.env` and Compose stops:
+Move `.env` out of the way and Compose stops:
+
+```bash
+mv .env .env.off
+docker compose config
+```
 
 ```
 error while interpolating services.web.environment.API_KEY: required variable API_KEY is missing a value: add it to .env
 ```
 
-*Interpolating* means replacing the `${...}` parts. Every `docker compose` command reads the file, so `down` stops with this error too. Put `.env` back first.
+*Interpolating* means replacing the `${...}` parts. Every `docker compose` command reads the file, so `down` stops with this error too. Put the file back:
+
+```bash
+mv .env.off .env
+```
 
 A plain `${NOTE}` with no value does not stop. It warns and goes on with empty text:
 

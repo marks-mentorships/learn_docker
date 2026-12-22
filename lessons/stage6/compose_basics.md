@@ -4,7 +4,7 @@ A `docker run` line grows fast, and you must type it again each time. **Docker C
 
 ## From flags to keys
 
-Here is a web server with one port and one folder from your computer, mounted read-only. Make a folder `docker-demo`, and in it `site/index.html` with the text `<h1>Homestay</h1>`.
+Here is a web server with one port and one folder from your computer, mounted read-only. Make a new folder `docker-demo` outside the exercise folders, and in it `site/index.html` with the text `<h1>Homestay</h1>`.
 
 ```bash
 docker run -d --name dlearn-web -p 127.0.0.1:18088:80 \
@@ -37,6 +37,16 @@ A **service** is one entry under `services:`. A **stack** is all of them togethe
 | `-p` | `ports:` |
 | `-v` | `volumes:` |
 | `-e NAME=value` | `environment:`, then `NAME: value` |
+
+A service that needs variables gets an `environment:` block, at the same indent as `image:`:
+
+```yaml
+services:
+  web:
+    image: nginx:1.30.9-alpine
+    environment:
+      NOTE: hello
+```
 
 ## YAML rules
 
@@ -90,7 +100,7 @@ Compose starts a service, but it does not wait until the program inside is ready
 
 ## Named volumes
 
-A named volume appears **twice**: where the service mounts it, and under `volumes:` at the left edge.
+A named volume appears **twice**: where the service mounts it, and under `volumes:` at the left edge. In this example, `command:` replaces the default command of the image.
 
 ```yaml
 services:

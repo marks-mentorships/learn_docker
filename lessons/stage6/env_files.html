@@ -41,7 +41,11 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8p
 <h2>Where the value comes from</h2>
 <p>Compose looks in your <strong>shell</strong> first, then in a file called <code>.env</code> next to <code>compose.yaml</code>. After that comes the default.</p>
 <p><img alt="Three boxes in a row: your shell, then the .env file, then the default. The first one that has a value fills in compose.yaml. A separate arrow goes from environment in compose.yaml into the container." src="../../images/stage6/env_files/01_where_values_come_from.png" /></p>
-<p>Try it with this <code>compose.yaml</code>:</p>
+<p>Try it in a new folder of its own, not in an exercise folder. The commands below write <code>compose.yaml</code> and <code>.env</code>, and would overwrite the files there.</p>
+<pre><code class="language-bash">mkdir ~/env-demo
+cd ~/env-demo
+</code></pre>
+<p>Save this as <code>compose.yaml</code> in it:</p>
 <pre><code class="language-yaml">name: dlearn-var
 
 services:
@@ -88,10 +92,15 @@ docker compose exec web env | grep API_KEY
 </code></pre>
 <p>Another way is <code>env_file: app.env</code> in the service. It puts <strong>every</strong> line of that file into the container.</p>
 <h2>A missing value</h2>
-<p>Remove <code>.env</code> and Compose stops:</p>
+<p>Move <code>.env</code> out of the way and Compose stops:</p>
+<pre><code class="language-bash">mv .env .env.off
+docker compose config
+</code></pre>
 <pre><code>error while interpolating services.web.environment.API_KEY: required variable API_KEY is missing a value: add it to .env
 </code></pre>
-<p><em>Interpolating</em> means replacing the <code>${...}</code> parts. Every <code>docker compose</code> command reads the file, so <code>down</code> stops with this error too. Put <code>.env</code> back first.</p>
+<p><em>Interpolating</em> means replacing the <code>${...}</code> parts. Every <code>docker compose</code> command reads the file, so <code>down</code> stops with this error too. Put the file back:</p>
+<pre><code class="language-bash">mv .env.off .env
+</code></pre>
 <p>A plain <code>${NOTE}</code> with no value does not stop. It warns and goes on with empty text:</p>
 <pre><code>level=warning msg=&quot;The \&quot;NOTE\&quot; variable is not set. Defaulting to a blank string.&quot;
 </code></pre>
