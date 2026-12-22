@@ -57,7 +57,15 @@ docker-learn doctor
 docker-learn
 ```
 
-`doctor` checks that your computer has what the course needs. Next time, only this:
+`doctor` checks Python, uv, git, that Docker is running, and that the three ports are free. It does not check versions of Docker or disk space. Check those yourself:
+
+```bash
+docker version --format '{{.Server.Version}}'
+docker compose version
+df -h ~
+```
+
+Next time, only this:
 
 ```bash
 cd ~/learn_docker
@@ -80,7 +88,7 @@ The course runs in one terminal window. Do the exercises in a second one.
 | `l` | Open the lesson |
 | `v` | Check your work |
 | `h` | Show the hints |
-| `n` | Next item (an exercise must pass first) |
+| `n` | Next item (an exercise must pass first). This also marks the item as done in `docker-learn list` |
 | `s` | Skip this exercise |
 | `p` | Previous item |
 | `c` | Open the list of all lessons |
@@ -91,6 +99,8 @@ The course runs in one terminal window. Do the exercises in a second one.
 ### What the course does to your Docker
 
 Everything the course makes has a name that starts with `dlearn-`. When you press `v`, the course removes all containers, networks and volumes with such a name, runs your file from a clean start, and looks at the result. Do not give your own containers names that start with `dlearn-`. The course does not remove anything with another name.
+
+If the check fails, its containers stay, so you can look at them. If it passes, the course removes them again.
 
 To remove everything the course made, but keep your progress:
 

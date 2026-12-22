@@ -111,11 +111,11 @@ An item has `given` (the files the learner does not edit; the engine's lint read
 | Step | What it does |
 |---|---|
 | `prepare` | First step of every exercise with a `setup.sh`, also before `facts`, because the check has just removed the containers. Runs `script` (always `setup.sh`). A failure stops the check |
-| `run_script` | Runs the learner's `run.sh` with bash and keeps its output. An exit code other than 0 stops the check. Refuses to run a prune, or a list of ids, whose filter does not name `dlearn`. Stops after `timeout` seconds (300 unless given) |
+| `run_script` | Runs the learner's `run.sh` with bash and keeps its output. An exit code other than 0 stops the check. Refuses to run a prune, or a list that feeds another command (`-q`, `$(...)`, `xargs`), whose filter does not name `dlearn`. Stops after `timeout` seconds (300 unless given) |
 | `build` | `docker build -t <tag> .` in the exercise folder. A failure stops the check |
 | `compose_up` | `docker compose up -d --build`. A failure stops the check. Not run when an earlier check failed: with a wrong condition, `up` can wait forever |
 | `compose_version` | Compose is at least `min` |
-| `facts` | Each `key=value` in `facts.txt`, one result per key. Upper and lower case, and quotes around a value, do not matter |
+| `facts` | Each `key=value` in `facts.txt`, one result per key. A wrong answer repeats the comment line above the key, so that line must say in which form to answer. Upper and lower case, and quotes around a value, do not matter |
 | `file_matches` | A pattern in the learner's file, comments left out and lines that end in `\` joined. Used only when the result cannot show it |
 | `output` | A pattern in what `run.sh` printed |
 | `inspect` | `docker <kind> inspect --format <format> <object>` matches a pattern. `kind` is container unless given |
@@ -325,9 +325,9 @@ docker run --name dlearn-hello hello-world
 
 # The operating system the Docker server reports, one word
 server_os=
-# The ID= value inside the python image
+# What stands after ID= inside the python image, one word
 python_image_distro=
-# The ID= value inside the alpine image
+# What stands after ID= inside the alpine image, one word
 alpine_image_distro=
 # The Python version inside the python image, numbers only (like 1.2.3)
 python_version=
@@ -1463,6 +1463,7 @@ CMD ["python", "report.py"]
 **The check**
 
 - `build`: build the image `dlearn-table`; the build must succeed
+- `file_matches`: the learner's file, without comments, must match `pip3?\b.*\binstall\b.*(-r|--requirement)\W*[\w./]*requirements\.txt`
 - `image_run`: a new container from `dlearn-table` must match `^\| Da Nang \|\s+43 \|$`
 - `image_run`: a new container from `dlearn-table` with entrypoint `pip` and arguments `list --format=freeze` must match `^tabulate==0\.10\.0$`
 
@@ -1649,6 +1650,7 @@ CMD ["python", "report.py"]
 **The check**
 
 - `layers_reused`: build a copy twice with an edit to `report.py` in between: exactly 1 layer may differ
+- `image_run`: `ls -A /app` in a new container from `dlearn-cache` must list `bookings.csv`, `report.py` and `requirements.txt`, and nothing else
 - `image_run`: a new container from `dlearn-cache` must match `^\| Hanoi\s+\|\s+44 \|$`
 
 **Why the untouched scaffold fails.** All three files are copied in one layer above pip, so an edit to report.py rebuilds two layers. The rule allows one.
@@ -2144,6 +2146,7 @@ volumes:
 
 **The check**
 
+- `compose_config`: `services/load/build/context` must match `/load$`
 - `compose_up`: `docker compose up -d --build` must succeed
 - `inspect`: container `dlearn-stack-load-1`: `{{.State.Status}} {{.State.ExitCode}}` must match `^exited 0$`, within 90 seconds
 - `sql`: the query `select count(*) from bookings` in `dlearn-stack-db-1` as `homestay` on `bookings` must match `^240$`
@@ -3301,6 +3304,8 @@ services:
 # 2. Replace ____ with a filter for that label. First run only the inner part,
 #    without -q, to see what it would remove:
 #      docker ps -a --filter "..."
+#    Do you see a name that does not start with dlearn-night? Then the filter is
+#    wrong. Do not run the file yet.
 # 3. Run this file:  bash run.sh      Then press v.
 
 docker rm $(docker ps -aq --filter "____")
@@ -3332,6 +3337,7 @@ docker rm $(docker ps -aq --filter "label=dlearn.job=nightly")
 
 - `prepare`: run `setup.sh`
 - `run_script`: run the learner's `run.sh`; it must end with exit code 0
+- `file_matches`: the learner's file, without comments, must match `label=["']?dlearn\.job`
 - `absent`: container `dlearn-night-1` must not exist
 - `absent`: container `dlearn-night-2` must not exist
 - `absent`: container `dlearn-night-3` must not exist
@@ -3664,7 +3670,8 @@ TIMEOUT = 300                # seconds: a first build downloads packages
 # The shell's own values would silently win over the exercise's files.
 _HIDDEN = re.compile(r"^(COMPOSE_|POSTGRES_|DB_)")
 _PRUNE = re.compile(r"docker\s+\w+\s+prune\b[^\n;&|)]*")
-_LISTS_IDS = re.compile(r"docker\s+(?:\w+\s+)?(?:ps|ls|images)\b[^\n;&|)]*")
+_LISTS = re.compile(r"(\$\(\s*|`\s*)?(docker\s+(?:\w+\s+)?(?:ps|ls|images)\b[^\n;&|)]*)(\|[^\n;)]*\bxargs\b)?")
+_FLAG_AFTER_IMAGE = re.compile(r'exec: "-|exec: line \d+: illegal option -')
 
 
 def touches_other_projects(code):
@@ -3672,7 +3679,8 @@ def touches_other_projects(code):
 
     A text check: it catches slips, not tricks. `!=` in a filter means everything else, so it is unsafe too.
     """
-    lists = [m for m in _LISTS_IDS.findall(code) if re.search(r"\s(?:-\w*q|--quiet)", m)]
+    lists = [m for start, m, xargs in _LISTS.findall(code)
+             if start or xargs or re.search(r"\s(?:-\w*q|--quiet)", m)]
     return any("dlearn" not in m or "!=" in m for m in _PRUNE.findall(code) + lists)
 
 
@@ -3746,10 +3754,13 @@ class DockerVerifier(BaseVerifier):
         except StepError as e:
             self.tests.append(TestResult(step["type"], False, str(e)))
         result = VerifyResult(str(path), True, tests=self.tests)
+        started = any(n.startswith(PREFIX) for n in self._out(["docker", "ps", "-a", "--format", "{{.Names}}"]).split())
         if result.passed:
             self._clean(checks)
+            result.extra = ("The check removed its containers, networks and volumes. "
+                            "To look around, start them again in your terminal.") if started else None
         else:
-            result.extra = "Anything this check started is still there. Look with: docker ps -a"
+            result.extra = "Anything this check started is still there. Look with: docker ps -a" if started else None
         return result
 
     # -- helpers
@@ -3801,6 +3812,8 @@ class DockerVerifier(BaseVerifier):
         self.stdout = run.stdout
         if run.returncode != 0:
             hint = "\nThe check has no terminal, so leave out -t (as in -it)." if "TTY" in run.stderr else ""
+            if _FLAG_AFTER_IMAGE.search(run.stderr):
+                hint = "\nA flag stands after the image name, so the container got it. Put the flags of docker run before the image."
             raise StepError(f"{self.path.name} stopped with exit code {run.returncode}:\n{_tail(run)}{hint}")
 
     def _build(self, step):
@@ -3869,11 +3882,17 @@ class DockerVerifier(BaseVerifier):
         self._match(step, step["path"], lambda: p.read_text() if p.is_file() else f"{step['path']} not found")
 
     def _facts(self, step):
-        got = dict(l.split("=", 1) for l in self.path.read_text().splitlines() if "=" in l and not l.startswith("#"))
-        got = {k.strip(): v.strip().strip("'\"").lower() for k, v in got.items()}
+        got, question, note = {}, {}, ""
+        for line in self.path.read_text().splitlines():
+            if line.startswith("#"):
+                note = line.lstrip("# ")
+            elif "=" in line:
+                key, value = (part.strip() for part in line.split("=", 1))
+                got[key], question[key] = value.strip("'\"").lower(), note
         for key, want in step["expect"].items():
             ok = got.get(key, "") == str(want).lower()
-            self._add({**step, "name": key}, key, ok, "empty" if not got.get(key) else "not right yet")
+            wrong = f"not right yet. The question: {question[key]}" if question.get(key) else "not right yet"
+            self._add({**step, "name": key}, key, ok, wrong if got.get(key) else "empty")
 
     def _compose_config(self, step):
         # The learner's own .env must not decide the result: only the step's `set` values count.
@@ -3980,6 +3999,35 @@ def test_a_command_on_several_lines_passes(course):
     assert docker.DockerVerifier().verify(str(target)).passed
 
 
+@pytest.mark.parametrize("file, answer, says", [
+    ("stage0/first_facts/facts.txt", "# What stands after ID=\nalpine_image_distro=ID=alpine\n",
+     "The question: What stands after ID="),
+    ("stage1/run_one_off/run.sh", "docker run --name dlearn-once python:3.13.18-slim-bookworm --rm python --version\n",
+     "before the image"),
+    ("stage1/run_detached/run.sh", "docker run --name dlearn-web nginx:1.30.9-alpine -d\n", "before the image"),
+    ("stage4/install_dependency/Dockerfile", "FROM python:3.13.18-slim-bookworm\nWORKDIR /app\n"
+     "RUN pip install --no-cache-dir tabulate==0.10.0\nCOPY report.py bookings.csv ./\n"
+     'CMD ["python", "report.py"]\n', "Install from the file"),
+    ("stage5/cache_order/Dockerfile", "FROM python:3.13.18-slim-bookworm\nWORKDIR /app\nCOPY requirements.txt .\n"
+     'RUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCMD ["python", "report.py"]\n',
+     "also copies the Dockerfile"),
+    ("stage9/remove_by_label/run.sh", 'docker rm $(docker ps -aq --filter "name=dlearn-night")\n', "by their label"),
+])
+def test_a_wrong_answer_gets_a_useful_message(course, file, answer, says):
+    target = course / "exercises" / file
+    target.write_text(answer)
+    assert says in " ".join(t.message for t in docker.DockerVerifier().verify(str(target)).failed_tests)
+
+
+def test_what_the_check_says_about_its_containers(course):
+    blank = course / "exercises/stage0/first_facts/facts.txt"
+    blank.write_text("server_os=\n")
+    assert docker.DockerVerifier().verify(str(blank)).extra is None  # it started nothing
+    target = course / "exercises/stage1/run_detached/run.sh"
+    target.write_text((ROOT / "solutions/stage1/run_detached/run.sh").read_text())
+    assert "removed its containers" in docker.DockerVerifier().verify(str(target)).extra
+
+
 def test_the_same_answer_passes_twice(course):
     """On OrbStack a container cannot write to a file that was just deleted on the Mac."""
     target = course / "exercises/stage3/file_owner/run.sh"
@@ -4005,6 +4053,11 @@ def test_a_timeout_also_ends_what_the_script_started(tmp_path):
     ("docker container prune -f --filter until=1h", True),
     ("docker container prune -f --filter label!=dlearn.job=monthly", True),
     ("docker ps -a", False),
+    ("docker ps -a | grep exited", False),
+    ('docker rm $(docker ps -a --filter "status=exited")', True),
+    ("docker ps -a --filter status=exited --format '{{.ID}}' | xargs docker rm", True),
+    ("docker rm `docker ps -a --filter status=exited --format '{{.ID}}'`", True),
+    ("docker rm $(docker ps -a --filter label=dlearn.job=nightly --format '{{.ID}}')", False),
 ])
 def test_commands_that_touch_other_projects_do_not_run(code, unsafe):
     assert docker.touches_other_projects(code) is unsafe  # text only: nothing is executed

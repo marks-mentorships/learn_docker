@@ -25,7 +25,8 @@ TIMEOUT = 300                # seconds: a first build downloads packages
 # The shell's own values would silently win over the exercise's files.
 _HIDDEN = re.compile(r"^(COMPOSE_|POSTGRES_|DB_)")
 _PRUNE = re.compile(r"docker\s+\w+\s+prune\b[^\n;&|)]*")
-_LISTS_IDS = re.compile(r"docker\s+(?:\w+\s+)?(?:ps|ls|images)\b[^\n;&|)]*")
+_LISTS = re.compile(r"(\$\(\s*|`\s*)?(docker\s+(?:\w+\s+)?(?:ps|ls|images)\b[^\n;&|)]*)(\|[^\n;)]*\bxargs\b)?")
+_FLAG_AFTER_IMAGE = re.compile(r'exec: "-|exec: line \d+: illegal option -')
 
 
 def touches_other_projects(code):
@@ -33,7 +34,8 @@ def touches_other_projects(code):
 
     A text check: it catches slips, not tricks. `!=` in a filter means everything else, so it is unsafe too.
     """
-    lists = [m for m in _LISTS_IDS.findall(code) if re.search(r"\s(?:-\w*q|--quiet)", m)]
+    lists = [m for start, m, xargs in _LISTS.findall(code)
+             if start or xargs or re.search(r"\s(?:-\w*q|--quiet)", m)]
     return any("dlearn" not in m or "!=" in m for m in _PRUNE.findall(code) + lists)
 
 
@@ -107,10 +109,13 @@ class DockerVerifier(BaseVerifier):
         except StepError as e:
             self.tests.append(TestResult(step["type"], False, str(e)))
         result = VerifyResult(str(path), True, tests=self.tests)
+        started = any(n.startswith(PREFIX) for n in self._out(["docker", "ps", "-a", "--format", "{{.Names}}"]).split())
         if result.passed:
             self._clean(checks)
+            result.extra = ("The check removed its containers, networks and volumes. "
+                            "To look around, start them again in your terminal.") if started else None
         else:
-            result.extra = "Anything this check started is still there. Look with: docker ps -a"
+            result.extra = "Anything this check started is still there. Look with: docker ps -a" if started else None
         return result
 
     # -- helpers
@@ -162,6 +167,8 @@ class DockerVerifier(BaseVerifier):
         self.stdout = run.stdout
         if run.returncode != 0:
             hint = "\nThe check has no terminal, so leave out -t (as in -it)." if "TTY" in run.stderr else ""
+            if _FLAG_AFTER_IMAGE.search(run.stderr):
+                hint = "\nA flag stands after the image name, so the container got it. Put the flags of docker run before the image."
             raise StepError(f"{self.path.name} stopped with exit code {run.returncode}:\n{_tail(run)}{hint}")
 
     def _build(self, step):
@@ -230,11 +237,17 @@ class DockerVerifier(BaseVerifier):
         self._match(step, step["path"], lambda: p.read_text() if p.is_file() else f"{step['path']} not found")
 
     def _facts(self, step):
-        got = dict(l.split("=", 1) for l in self.path.read_text().splitlines() if "=" in l and not l.startswith("#"))
-        got = {k.strip(): v.strip().strip("'\"").lower() for k, v in got.items()}
+        got, question, note = {}, {}, ""
+        for line in self.path.read_text().splitlines():
+            if line.startswith("#"):
+                note = line.lstrip("# ")
+            elif "=" in line:
+                key, value = (part.strip() for part in line.split("=", 1))
+                got[key], question[key] = value.strip("'\"").lower(), note
         for key, want in step["expect"].items():
             ok = got.get(key, "") == str(want).lower()
-            self._add({**step, "name": key}, key, ok, "empty" if not got.get(key) else "not right yet")
+            wrong = f"not right yet. The question: {question[key]}" if question.get(key) else "not right yet"
+            self._add({**step, "name": key}, key, ok, wrong if got.get(key) else "empty")
 
     def _compose_config(self, step):
         # The learner's own .env must not decide the result: only the step's `set` values count.

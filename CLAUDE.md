@@ -82,6 +82,7 @@ SPEC.md, section 5, lists the step types. `verifier/docker.py` has the code.
 - Read results from `docker inspect --format`, a query, a page or a program's output. Never from `docker ps` tables, image sizes, ids or IP addresses.
 - Give a step `within: <seconds>` when something needs time to start. Never add a fixed sleep.
 - Every step has a `message` that says the fix, or where to look, in one or two sentences.
+- In a `facts.txt`, the comment line above a key is shown again after a wrong answer. It must say in which form to answer, like "one word" or "numbers only".
 - An exercise must fail on its untouched scaffold, also when the solution ran just before.
 - Exercises do not depend on each other. Learners can skip.
 - Files that an exercise makes go in `clean_files` and in `.gitignore`. Exception: a file that a container writes through a bind mount stays out of `clean_files` (SPEC.md, section 5, says why).
@@ -96,7 +97,7 @@ SPEC.md, section 5, lists the step types. `verifier/docker.py` has the code.
 
 ## Quizzes
 
-7 or 8 questions per stage: `multiple_choice` with options `a` to `d`, or True/False (written as `options: {a: "True", b: "False"}` with `answer: a` or `b`, never a bare `answer: false`), with an `explanation` and a `related_item` from the same stage. SPEC.md lists the topics.
+The file starts with `topic: stage_N`, which the course shows as "Stage N". 7 or 8 questions per stage: `multiple_choice` with options `a` to `d`, or True/False (written as `options: {a: "True", b: "False"}` with `answer: a` or `b`, never a bare `answer: false`), with an `explanation` and a `related_item` from the same stage. SPEC.md lists the topics.
 
 - The correct option must not be the longest one. Spread the correct answers over a, b, c and d.
 - The engine shuffles options. In an explanation write "option b", never "the first option" or "all of the above".

@@ -61,7 +61,7 @@ Each exercise is one file: `run.sh`, `Dockerfile`, `.dockerignore`, `compose.yam
 
 When you press `v`, the check removes the containers, volumes and networks whose names start with `dlearn-`. Then it runs your file from a clean start and looks at what Docker has. So a command you typed by hand does not count. Only what is in the file counts.
 
-This also means that `v` deletes what you started by hand under a `dlearn-` name. Downloaded images stay. If a check fails, the containers from that run stay too, so you can look at them.
+This also means that `v` deletes what you started by hand under a `dlearn-` name. Downloaded images stay. If a check fails, the containers from that run stay too, so you can look at them. If it passes, the check removes them again. To look around after a pass, run the commands again in your terminal.
 
 ## What the course leaves alone
 

@@ -63,6 +63,35 @@ def test_a_command_on_several_lines_passes(course):
     assert docker.DockerVerifier().verify(str(target)).passed
 
 
+@pytest.mark.parametrize("file, answer, says", [
+    ("stage0/first_facts/facts.txt", "# What stands after ID=\nalpine_image_distro=ID=alpine\n",
+     "The question: What stands after ID="),
+    ("stage1/run_one_off/run.sh", "docker run --name dlearn-once python:3.13.18-slim-bookworm --rm python --version\n",
+     "before the image"),
+    ("stage1/run_detached/run.sh", "docker run --name dlearn-web nginx:1.30.9-alpine -d\n", "before the image"),
+    ("stage4/install_dependency/Dockerfile", "FROM python:3.13.18-slim-bookworm\nWORKDIR /app\n"
+     "RUN pip install --no-cache-dir tabulate==0.10.0\nCOPY report.py bookings.csv ./\n"
+     'CMD ["python", "report.py"]\n', "Install from the file"),
+    ("stage5/cache_order/Dockerfile", "FROM python:3.13.18-slim-bookworm\nWORKDIR /app\nCOPY requirements.txt .\n"
+     'RUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCMD ["python", "report.py"]\n',
+     "also copies the Dockerfile"),
+    ("stage9/remove_by_label/run.sh", 'docker rm $(docker ps -aq --filter "name=dlearn-night")\n', "by their label"),
+])
+def test_a_wrong_answer_gets_a_useful_message(course, file, answer, says):
+    target = course / "exercises" / file
+    target.write_text(answer)
+    assert says in " ".join(t.message for t in docker.DockerVerifier().verify(str(target)).failed_tests)
+
+
+def test_what_the_check_says_about_its_containers(course):
+    blank = course / "exercises/stage0/first_facts/facts.txt"
+    blank.write_text("server_os=\n")
+    assert docker.DockerVerifier().verify(str(blank)).extra is None  # it started nothing
+    target = course / "exercises/stage1/run_detached/run.sh"
+    target.write_text((ROOT / "solutions/stage1/run_detached/run.sh").read_text())
+    assert "removed its containers" in docker.DockerVerifier().verify(str(target)).extra
+
+
 def test_the_same_answer_passes_twice(course):
     """On OrbStack a container cannot write to a file that was just deleted on the Mac."""
     target = course / "exercises/stage3/file_owner/run.sh"
@@ -88,6 +117,11 @@ def test_a_timeout_also_ends_what_the_script_started(tmp_path):
     ("docker container prune -f --filter until=1h", True),
     ("docker container prune -f --filter label!=dlearn.job=monthly", True),
     ("docker ps -a", False),
+    ("docker ps -a | grep exited", False),
+    ('docker rm $(docker ps -a --filter "status=exited")', True),
+    ("docker ps -a --filter status=exited --format '{{.ID}}' | xargs docker rm", True),
+    ("docker rm `docker ps -a --filter status=exited --format '{{.ID}}'`", True),
+    ("docker rm $(docker ps -a --filter label=dlearn.job=nightly --format '{{.ID}}')", False),
 ])
 def test_commands_that_touch_other_projects_do_not_run(code, unsafe):
     assert docker.touches_other_projects(code) is unsafe  # text only: nothing is executed

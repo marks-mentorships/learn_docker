@@ -12,9 +12,9 @@
 
 # The operating system the Docker server reports, one word
 server_os=
-# The ID= value inside the python image
+# What stands after ID= inside the python image, one word
 python_image_distro=
-# The ID= value inside the alpine image
+# What stands after ID= inside the alpine image, one word
 alpine_image_distro=
 # The Python version inside the python image, numbers only (like 1.2.3)
 python_version=

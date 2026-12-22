@@ -30,6 +30,8 @@ CONTAINER ID   IMAGE           COMMAND     CREATED         STATUS               
 065c37f6edc7   alpine:3.25.1   "/bin/sh"   2 seconds ago   Exited (0) 1 second ago             dlearn-quick
 ```
 
+Do you see `Up Less than a second`? Then you looked before the shell ended. Run `docker ps -a` again.
+
 nginx stays up because it is a server: it waits for requests and does not end by itself.
 
 ## Stop, start, remove

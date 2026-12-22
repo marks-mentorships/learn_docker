@@ -31,6 +31,7 @@ docker ps -a --filter name=dlearn-quick
 <pre><code class="language-text">CONTAINER ID   IMAGE           COMMAND     CREATED         STATUS                    PORTS     NAMES
 065c37f6edc7   alpine:3.25.1   &quot;/bin/sh&quot;   2 seconds ago   Exited (0) 1 second ago             dlearn-quick
 </code></pre>
+<p>Do you see <code>Up Less than a second</code>? Then you looked before the shell ended. Run <code>docker ps -a</code> again.</p>
 <p>nginx stays up because it is a server: it waits for requests and does not end by itself.</p>
 <h2>Stop, start, remove</h2>
 <ul>

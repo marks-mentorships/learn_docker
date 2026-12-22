@@ -60,7 +60,7 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8p
 <li>Press <code>v</code> in the course window.</li>
 </ol>
 <p>When you press <code>v</code>, the check removes the containers, volumes and networks whose names start with <code>dlearn-</code>. Then it runs your file from a clean start and looks at what Docker has. So a command you typed by hand does not count. Only what is in the file counts.</p>
-<p>This also means that <code>v</code> deletes what you started by hand under a <code>dlearn-</code> name. Downloaded images stay. If a check fails, the containers from that run stay too, so you can look at them.</p>
+<p>This also means that <code>v</code> deletes what you started by hand under a <code>dlearn-</code> name. Downloaded images stay. If a check fails, the containers from that run stay too, so you can look at them. If it passes, the check removes them again. To look around after a pass, run the commands again in your terminal.</p>
 <h2>What the course leaves alone</h2>
 <p>You may already have containers, volumes or networks for other projects. The course never touches one whose name does not start with <code>dlearn-</code>.</p>
 <h2>Common mistakes</h2>

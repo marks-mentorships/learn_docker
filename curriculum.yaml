@@ -191,9 +191,9 @@ stages:
           steps:
             - {type: prepare, script: setup.sh}
             - {type: run_script}
-            - {type: output, expect: "^restart=unless-stopped$", message: "restart is not right yet. Look under HostConfig, RestartPolicy."}
-            - {type: output, expect: "^memory=134217728$", message: "memory is not right yet. The limit is under HostConfig, in bytes."}
-            - {type: output, expect: "^workdir=/srv/api$", message: "workdir is not right yet. Look under Config."}
+            - {type: output, name: restart, expect: "^restart=unless-stopped$", message: "restart is not right yet. Look under HostConfig, RestartPolicy."}
+            - {type: output, name: memory, expect: "^memory=134217728$", message: "memory is not right yet. The limit is under HostConfig, in bytes."}
+            - {type: output, name: workdir, expect: "^workdir=/srv/api$", message: "workdir is not right yet. Look under Config."}
 
       - id: copy_out
         title: "Rescue a file from a stopped container"
@@ -281,7 +281,7 @@ stages:
             - {type: run_script}
             - {type: output, expect: "^3\\s*\\Z", message: "The second container does not see the three cities. Both containers need the same volume."}
             - {type: absent, object: dlearn-db-1, message: "dlearn-db-1 must be gone. Keep the lines that stop and remove it."}
-            - {type: inspect, object: dlearn-db-2, format: "{{range .Mounts}}{{.Type}} {{.Name}} {{.Destination}}{{println}}{{end}}", expect: "^volume dlearn-pgdata /var/lib/postgresql/data$", message: "dlearn-db-2 must use the volume dlearn-pgdata at /var/lib/postgresql/data."}
+            - {type: inspect, object: dlearn-db-2, format: "{{range .Mounts}}{{.Type}} {{.Name}} {{.Destination}}{{println}}{{end}}", expect: "^volume dlearn-pgdata /var/lib/postgresql/data$", message: "dlearn-db-2 must use the volume dlearn-pgdata at /var/lib/postgresql/data. Did you use another volume name? The course does not remove that volume. If this exercise made it, remove it yourself with docker volume rm and its name."}
 
       - id: file_owner
         title: "Write files you own"
@@ -334,8 +334,9 @@ stages:
         docker_checks:
           steps:
             - {type: build, tag: dlearn-table}
-            - {type: image_run, image: dlearn-table, expect: "^\\| Da Nang \\|\\s+43 \\|$", message: "The container does not print the table. Run docker run --rm dlearn-table and read the error."}
-            - {type: image_run, image: dlearn-table, entrypoint: pip, args: [list, --format=freeze], expect: "^tabulate==0\\.10\\.0$", message: "Install from requirements.txt, so the image gets the pinned version."}
+            - {type: file_matches, name: "installs from requirements.txt", expect: 'pip3?\b.*\binstall\b.*(-r|--requirement)\W*[\w./]*requirements\.txt', message: "Install from the file: RUN pip install with the option -r and the name requirements.txt."}
+            - {type: image_run, image: dlearn-table, name: "prints the table", expect: "^\\| Da Nang \\|\\s+43 \\|$", message: "The container does not print the table. Run docker run --rm dlearn-table and read the error."}
+            - {type: image_run, image: dlearn-table, name: "pinned version", entrypoint: pip, args: [list, --format=freeze], expect: "^tabulate==0\\.10\\.0$", message: "The image must hold tabulate 0.10.0, the version in requirements.txt."}
 
       - id: cmd_and_entrypoint
         title: "CMD and ENTRYPOINT"
@@ -379,7 +380,8 @@ stages:
         docker_checks:
           steps:
             - {type: layers_reused, tag: dlearn-cache, change: report.py, new_layers: 1, message: "Editing report.py must rebuild one layer only. Copy requirements.txt and install before you copy report.py."}
-            - {type: image_run, image: dlearn-cache, expect: "^\\| Hanoi\\s+\\|\\s+44 \\|$", message: "The image must still print the table. Keep all three files and the pip step."}
+            - {type: image_run, image: dlearn-cache, name: "same files in the image", entrypoint: ls, args: [-A, /app], expect: "\\Abookings\\.csv\\nreport\\.py\\nrequirements\\.txt\\s*\\Z", message: "/app must hold bookings.csv, report.py and requirements.txt, and nothing else. COPY . . also copies the Dockerfile, so name the files."}
+            - {type: image_run, image: dlearn-cache, name: "prints the table", expect: "^\\| Hanoi\\s+\\|\\s+44 \\|$", message: "The image must still print the table. Keep all three files and the pip step."}
 
       - id: dockerignore
         title: "Keep files out of the image"
@@ -472,6 +474,7 @@ stages:
         verifier: docker
         docker_checks:
           steps:
+            - {type: compose_config, name: "service load", path: services/load/build/context, expect: "/load$", message: "Add a service named load, next to db, with build: ./load."}
             - {type: compose_up}
             - {type: inspect, object: dlearn-stack-load-1, format: "{{.State.Status}} {{.State.ExitCode}}", within: 90, expect: "^exited 0$", message: "The loader did not finish. Read docker compose logs load."}
             - {type: sql, object: dlearn-stack-db-1, user: homestay, db: bookings, query: "select count(*) from bookings", expect: "^240$", message: "The table bookings must hold 240 rows."}
@@ -520,9 +523,9 @@ stages:
         docker_checks:
           steps:
             - {type: compose_up}
-            - {type: inspect, object: dlearn-health-db-1, format: "{{json .Config.Healthcheck.Test}}", expect: "pg_isready.*-h.*127\\.0\\.0\\.1", message: "The healthcheck must run pg_isready with -h 127.0.0.1."}
+            - {type: inspect, object: dlearn-health-db-1, name: "healthcheck command", format: "{{json .Config.Healthcheck.Test}}", expect: "pg_isready.*-h.*127\\.0\\.0\\.1", message: "The healthcheck must run pg_isready with -h 127.0.0.1."}
             - {type: inspect, object: dlearn-health-db-1, name: "interval, timeout, retries", format: "{{with .Config.Healthcheck}}{{.Interval}} {{.Timeout}} {{.Retries}}{{end}}", expect: "^2s 3s 15$", message: "Set the three numbers from step 1: check every 2 seconds, 3 seconds for each try, 15 tries."}
-            - {type: inspect, object: dlearn-health-db-1, format: "{{if .State.Health}}{{.State.Health.Status}}{{else}}no healthcheck{{end}}", within: 60, expect: "^healthy$", message: "db never became healthy. Read docker inspect --format '{{json .State.Health}}' dlearn-health-db-1."}
+            - {type: inspect, object: dlearn-health-db-1, name: "db is healthy", format: "{{if .State.Health}}{{.State.Health.Status}}{{else}}no healthcheck{{end}}", within: 60, expect: "^healthy$", message: "db never became healthy. Read docker inspect --format '{{json .State.Health}}' dlearn-health-db-1."}
 
       - id: wait_for_db
         title: "Make the loader wait"
@@ -698,6 +701,7 @@ stages:
           steps:
             - {type: prepare, script: setup.sh}
             - {type: run_script}
+            - {type: file_matches, name: "filters by label", expect: 'label=["'']?dlearn\.job', message: "Select the containers by their label, not by their name or state. The filter starts with label=dlearn.job."}
             - {type: absent, object: dlearn-night-1, message: "dlearn-night-1 still exists. Filter on the label that the nightly runs have."}
             - {type: absent, object: dlearn-night-2, message: "dlearn-night-2 still exists. Filter on the label that the nightly runs have."}
             - {type: absent, object: dlearn-night-3, message: "dlearn-night-3 still exists. Filter on the label that the nightly runs have."}

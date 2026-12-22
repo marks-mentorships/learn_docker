@@ -1,4 +1,4 @@
-topic: stage1
+topic: stage_1
 questions:
   - id: stage1_01
     difficulty: easy
@@ -73,7 +73,7 @@ questions:
   - id: stage1_06
     difficulty: medium
     type: multiple_choice
-    prompt: "A container ends with exit code 127. What is the most likely cause?"
+    prompt: "`docker inspect` shows exit code 127 for a container. What is the most likely cause?"
     options:
       a: "Somebody ran `docker kill` on the container"
       b: "The command was not found inside the image"
