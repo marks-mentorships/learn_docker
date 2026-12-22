@@ -104,7 +104,7 @@ questions:
     prompt: "An image has a list-form ENTRYPOINT that runs a report. How do you open a shell in it?"
     options:
       a: "`docker run --rm -it IMAGE sh`"
-      b: "`docker run --rm -it IMAGE --entrypoint=sh`"
+      b: "`docker run --rm -it IMAGE --entrypoint /bin/sh`"
       c: "`docker build --entrypoint sh IMAGE`"
       d: "`docker run --rm -it --entrypoint sh IMAGE`"
     answer: d

@@ -13,7 +13,7 @@ arrow([[1210,440],[1310,420],[1440,440]],{stroke:BLUE});
 text('docker run',1325,370,42);
 text('container',1690,250,58);
 rect(1460,300,480,315);
-lines(['city,bookings','Da Lat,58','Da Nang,43','Hanoi,44'],1500,370,44,66);
+lines(['city,bookings,...','Da Lat,58,...','Da Nang,43,...','Hanoi,44,...','Hoi An,51,...'],1500,364,44,56);
 text('RUN and COPY happen at build time',690,800,46);
 text('CMD happens at every start',690,875,46);
 signature();
