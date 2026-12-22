@@ -4,6 +4,8 @@
 # a compose.yaml, or a facts.txt of answers. The docker verifier removes every object
 # named dlearn-*, runs the learner's file from a clean start, and inspects the result.
 # The step types under docker_checks are described in SPEC.md, "The verifier".
+# `given:` lists the files next to the exercise file that the learner does not edit.
+# The engine's lint reads it to know that these files belong to the item.
 
 requires:                       # checked by `docker-learn doctor`
   python: "3.11"
@@ -111,6 +113,7 @@ stages:
         verifier: docker
         docker_checks:
           steps:
+            - {type: prepare, script: setup.sh}
             - {type: facts, expect: {ok: 0, error: 2, killed: 137, notfound: 127}}
 
       - id: stop_and_remove
@@ -150,6 +153,7 @@ stages:
         verifier: docker
         docker_checks:
           steps:
+            - {type: prepare, script: setup.sh}
             - {type: facts, expect: {bad_booking: B0038, bad_value: three, rows_loaded: 37, exit_code: 1}}
 
       - id: exec_inside
@@ -649,6 +653,7 @@ stages:
         verifier: docker
         docker_checks:
           steps:
+            - {type: prepare, script: setup.sh}
             - {type: facts, expect: {last_log_line: reading file, exit_code: 137, oom_killed: true, limit_mb: 64}}
 
       - id: broken_stack

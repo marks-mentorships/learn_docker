@@ -106,11 +106,11 @@ Two other fixtures are generated while an exercise runs, also with fixed results
 
 One class, `DockerVerifier` in `verifier/docker.py`, registered as `docker`. The engine's `local` and `file` verifiers are not used. The complete, tested code is in [section 9](#9-course-code).
 
-An item has `docker_checks` with `steps`, and sometimes `clean_files` (files the exercise makes, deleted before the check). Steps run in order.
+An item has `given` (the files the learner does not edit; the engine's lint reads it) and `docker_checks` with `steps`, and sometimes `clean_files` (files the exercise makes, deleted before the check). Steps run in order.
 
 | Step | What it does |
 |---|---|
-| `prepare` | Runs `script` (always `setup.sh`). A failure stops the check |
+| `prepare` | First step of every exercise with a `setup.sh`, also before `facts`, because the check has just removed the containers. Runs `script` (always `setup.sh`). A failure stops the check |
 | `run_script` | Runs the learner's `run.sh` with bash and keeps its output. An exit code other than 0 stops the check. Refuses to run a prune, or a list of ids, without a filter |
 | `build` | `docker build -t <tag> .` in the exercise folder. A failure stops the check |
 | `compose_up` | `docker compose up -d --build`. A failure stops the check |
@@ -162,9 +162,12 @@ Local image sizes from `docker images` (unpacked, on arm64): python 209 MB, post
 
 1. Save the script below outside the repo, for example as `/tmp/unpack.py`, and run `python3 /tmp/unpack.py` in the repo root. It writes every file shown in sections 8 and 9 (exercises, solutions, `verifier/`, `cli/`, `tests/`, `data/`, `pyproject.toml`, `.gitignore`), copies the shared ones, and fills `originals/`. Do not retype them. It overwrites files that exist.
 2. `uv sync`, then `uv run pytest -q`. It must be green before you write a lesson. It needs Docker and about 6 minutes.
-3. Per stage: lessons (`lessons/stageN/<id>.md` and the built `.html`), hints (`hints/stageN/<id>.md`, from this file), the quiz (`quiz/stageN.yaml`) and the drawings.
-4. `uv run docker-learn lint` must report no errors.
-5. Before publishing, one full run on Windows with WSL and one on Docker Desktop for Mac.
+3. Copy the page tools. They are not in this document:
+   - `build_lessons.py`, `LICENSE`, `GLOSSARY.md` (as a form to fill in) and `github/workflows/ci.yml` (to `.github/workflows/`) from `src/learn_engine/template/` in [learn_engine](https://github.com/marks-mentorships/learn_engine). The `markdown` package comes with the engine. Build a page with `uv run python build_lessons.py lessons/stageN/<id>.md`.
+   - `drawings/helpers.js`, `drawings/render.py`, `drawings/package.json`, `drawings/package-lock.json` and `images/fonts/` from [learn_git_github](https://github.com/marks-mentorships/learn_git_github). Render with `uv run python drawings/render.py drawings/src/stageN/<id>/NN_name.js`. Add `node_modules/` to `.gitignore`. This renderer was not run for this course.
+4. Per stage: lessons (`lessons/stageN/<id>.md` and the built `.html`), hints (`hints/stageN/<id>.md`, from this file), the quiz (`quiz/stageN.yaml`) and the drawings.
+5. `uv run docker-learn lint` must report no errors.
+6. Before publishing, one full run on Windows with WSL and one on Docker Desktop for Mac.
 
 ```python
 import re, shutil
@@ -230,13 +233,14 @@ for solution in Path("solutions").rglob("*"):
 - Windows: use WSL (Ubuntu). Either Docker Desktop with WSL integration turned on for Ubuntu, or Docker Engine installed in Ubuntu with systemd on. Run every command in Ubuntu, and keep the course folder in the Linux home folder, not under `/mnt/c`.
 - Linux with Docker Engine: `docker` needs your user in the `docker` group (`sudo usermod -aG docker $USER`, then log in again). Say that this gives the user root-level power over the machine.
 - Read `docker version`: a Client section and a Server section. No Server section means Docker is not started.
+- Three commands to begin with: `docker pull IMAGE` downloads an image and starts nothing. `docker run IMAGE` makes a container from an image and starts it, and pulls the image first if it is missing. `docker run --name NAME IMAGE` also gives the container a name.
 - `docker compose version` must print v2.20 or newer. The old command with a dash, `docker-compose`, is version 1 and does not work here.
 - Containers are Linux. On a Mac or Windows they run in a small Linux virtual machine that Docker manages. That is why the server says `linux`.
 - Licence note: Docker Desktop is free for personal use, education and small companies. Send readers to Docker's pricing page for the current rule, do not quote numbers.
 
 **Draw.** Your terminal (docker client) with an arrow to the Docker server inside a Linux VM box, with two containers in it. On Linux the VM box is absent (dashed outline with a note).
 
-**Worked example.** Full output of `docker version --format '{{.Client.Version}} {{.Server.Version}} {{.Server.Os}}'`, then the same command with Docker stopped: "Cannot connect to the Docker daemon".
+**Worked example.** `docker pull alpine:3.25.1`, then `docker run --name dlearn-demo alpine:3.25.1 echo hello`, then `docker rm dlearn-demo`. After that, the full output of `docker version --format '{{.Client.Version}} {{.Server.Version}} {{.Server.Os}}'`, then the same command with Docker stopped: "Cannot connect to the Docker daemon".
 
 #### `docker_ready` (exercise): Get Docker ready
 
@@ -550,6 +554,7 @@ notfound=127
 
 **The check**
 
+- `prepare`: run `setup.sh`
 - `facts`: `ok` is `0`, `error` is `2`, `killed` is `137`, `notfound` is `127`
 
 **Why the untouched scaffold fails.** All four answers are empty.
@@ -728,6 +733,7 @@ exit_code=1
 
 **The check**
 
+- `prepare`: run `setup.sh`
 - `facts`: `bad_booking` is `B0038`, `bad_value` is `three`, `rows_loaded` is `37`, `exit_code` is `1`
 
 **Why the untouched scaffold fails.** All four answers are empty.
@@ -953,15 +959,15 @@ Deletes first: `summary.csv`.
 **Outline**
 
 - A container has its own network. nginx listens on port 80 in there, and nobody outside can reach it.
-- `-p 127.0.0.1:18088:80` reads from left to right: address on your computer, port on your computer, port in the container.
-- Without an address, `-p 18088:80` listens on every network interface. Other people on the same Wi-Fi may reach your database. Use 127.0.0.1 for local work.
+- `-p 127.0.0.1:18089:8000` reads from left to right: address on your computer, port on your computer, port in the container.
+- Without an address, `-p 18089:8000` listens on every network interface. Other people on the same Wi-Fi may reach your database. Use 127.0.0.1 for local work.
 - `EXPOSE` in an image is a note. It publishes nothing.
 - `-e NAME=value` and `--env-file FILE`. The postgres image reads `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`, but only when its data folder is empty.
 - Anyone who can run `docker inspect` can read these values. Fine for a local password, not for a real secret.
 
 **Draw.** Browser, `127.0.0.1:18088` on the laptop edge, an arrow through to port 80 on the container edge. A second container with no published port and a closed door.
 
-**Worked example.** `docker run -d --name dlearn-web -p 127.0.0.1:18088:80 nginx:1.30.9-alpine`, then `curl http://localhost:18088`, then `docker port dlearn-web`.
+**Worked example.** A Python web server on port 8000: `docker run -d --name dlearn-demo -p 127.0.0.1:18089:8000 python:3.13.18-slim-bookworm python -m http.server 8000`, then `curl http://localhost:18089`, then `docker port dlearn-demo`.
 
 #### `publish_port` (exercise): Open a port to your browser
 
@@ -1070,15 +1076,15 @@ docker run -d --name dlearn-db \
 **Outline**
 
 - A container's own changes live in a thin layer that is removed with the container. Show it: write `/x` in one `--rm` container, look for it in the next.
-- **Bind mount**: a folder of yours appears in the container. `-v "$PWD/data:/data:ro"`. For code and input files. `ro` makes it read-only.
-- **Named volume**: storage that Docker manages. `-v dlearn-pgdata:/var/lib/postgresql/data`. For databases. It stays when the container goes.
+- **Bind mount**: a folder of yours appears in the container. `-v "$PWD/scripts:/work:ro"`. For code and input files. `ro` makes it read-only.
+- **Named volume**: storage that Docker manages. `-v dlearn-notes:/notes`. For databases. It stays when the container goes.
 - The left side decides: a path (`/...` or `./...`) is a bind mount, a plain name is a volume. A typo in a path makes `-v` create an empty folder; `--mount` stops with an error instead.
 - Postgres 18 moved: images from version 18 on expect the volume at `/var/lib/postgresql`. This course pins 17, which uses `/var/lib/postgresql/data`. Check the image's page when you change the major version.
 - Who owns the files? Many images run as root. On Linux and WSL, files written to a bind mount then belong to root. `--user "$(id -u):$(id -g)"` fixes it. Airflow's `AIRFLOW_UID` setting is the same idea. Docker Desktop on a Mac hides the problem.
 
 **Draw.** Three storage places under one container: its own layer (crossed out after `docker rm`), a bind mount to a folder on the laptop, a named volume in a Docker-managed box.
 
-**Worked example.** `docker volume create`, write a file through one container, read it through another, `docker volume rm`.
+**Worked example.** `docker volume create dlearn-notes`, write `/notes/a.txt` through one alpine container, read it through a second one, `docker volume rm dlearn-notes`.
 
 #### `bind_mount` (exercise): Let a container read your files
 
@@ -2159,7 +2165,7 @@ volumes:
 **Outline**
 
 - Compose replaces `${NAME}` in the file with a value. It looks in your shell first, then in a file called `.env` next to compose.yaml.
-- `${DB_PORT:-15432}` has a default. `${POSTGRES_PASSWORD:?message}` stops with your message when the value is missing. A plain `${NAME}` becomes empty text and a warning.
+- `${WEB_PORT:-18088}` has a default. `${API_KEY:?message}` stops with your message when the value is missing. A plain `${NAME}` becomes empty text and a warning.
 - `.env` fills in compose.yaml. It does not reach the container by itself. For that, use `environment:` or `env_file: app.env`. This is the point most people mix up.
 - Commit `env.example` with harmless values. Put `.env` in `.gitignore`.
 - `docker compose config` prints the file after all replacements. Use it before you guess. It prints passwords too, so do not paste it in a chat.
@@ -3101,6 +3107,7 @@ limit_mb=64
 
 **The check**
 
+- `prepare`: run `setup.sh`
 - `facts`: `last_log_line` is `reading file`, `exit_code` is `137`, `oom_killed` is `True`, `limit_mb` is `64`
 
 **Why the untouched scaffold fails.** All four answers are empty.
@@ -3261,7 +3268,8 @@ services:
 - What piles up: stopped containers, old images with no name (`<none>`, called dangling), build cache, volumes nobody uses.
 - Remove by name first: `docker rm`, `docker rmi`, `docker volume rm`, `docker compose down`.
 - `docker ... prune` removes everything that is not in use, **in every project on this computer**. `docker container prune` takes all stopped containers. `docker system prune -a` also takes every image without a container. `docker volume prune -a` also takes named volumes, and that is data.
-- Look first, with the same filter: `docker ps -a --filter label=dlearn.job=nightly`, then put it in `docker rm $(...)`. Labels come from `--label key=value` or `LABEL`.
+- Look first, with the same filter: `docker ps -a --filter label=dlearn.team=finance`, then the same with `-aq` in `docker rm $(...)`. A filter on only the key, `label=dlearn.team`, matches every value. Labels come from `--label key=value` or `LABEL`.
+- A whole stack: `docker compose down` removes its containers and network and keeps its named volumes. `down -v` removes the volumes too. `docker compose ls` lists the projects, and `-p PROJECT` picks one, as in `docker compose -p dlearn-demo down`.
 - `docker builder prune` clears the build cache. It is safe, and the next build is slower.
 - Remove everything from this course: the three commands from the README.
 
@@ -3931,6 +3939,14 @@ def test_scaffold_fails_and_solution_passes(item, course, monkeypatch):
     target.write_text(scaffold)
     monkeypatch.setattr(docker, "BLANK", "\0")
     assert not docker.DockerVerifier().verify(str(target)).passed, "the scaffold passes after the solution ran"
+
+
+def test_a_wrong_answer_keeps_the_containers(course):
+    """The learner must be able to look at them again."""
+    target = course / "exercises/stage1/exit_codes/facts.txt"
+    target.write_text("ok=1\n")
+    assert not docker.DockerVerifier().verify(str(target)).passed
+    assert docker.sh(["docker", "container", "inspect", "dlearn-exit-killed"]).returncode == 0
 
 
 @pytest.mark.parametrize("code, unsafe", [

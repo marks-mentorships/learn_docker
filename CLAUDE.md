@@ -21,7 +21,11 @@ The course runs on the shared engine, [learn_engine](https://github.com/marks-me
 
 An exercise has no page of its own. Its `lesson:` names the page that teaches it, and that page must cover everything the exercise needs. Never change an `id`: `progress.txt` stores it.
 
-After you write Markdown, build the HTML. Never edit `.html` by hand. The `.md` file is the source.
+After you write Markdown, build the HTML: `uv run python build_lessons.py lessons/stageN/<id>.md`. Never edit `.html` by hand. The `.md` file is the source. The build turns `--` into a dash outside code, so always write flags in backticks.
+
+`build_lessons.py` and `drawings/` are not in the repo until the build starts. SPEC.md, section 7, says where to copy them from.
+
+In `curriculum.yaml`, `given:` lists the files next to the exercise file. The engine's lint uses it to know that they belong to the item. Keep it up to date.
 
 ## The name rule
 
@@ -102,7 +106,7 @@ SPEC.md, section 5, lists the step types. `verifier/docker.py` has the code.
 
 ## Drawings
 
-Ink on white, handwriting, one violet highlight on the point, at most one blue accent. SPEC.md describes one drawing per lesson. Draw real names, ports and commands from the course. Open every picture and check for cut-off text, overlaps and wrong data. The alt text says what the picture shows.
+Ink on white, handwriting, one violet highlight on the point, at most one blue accent. SPEC.md describes one drawing per lesson. Draw real names, ports and commands from the course. Render with `uv run python drawings/render.py drawings/src/stageN/<id>/NN_name.js`. Open every picture and check for cut-off text, overlaps and wrong data. The alt text says what the picture shows.
 
 ## Tests
 
