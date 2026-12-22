@@ -12,8 +12,8 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8p
 </head>
 <body>
 <h1>A method for broken containers</h1>
-<p>It is Monday. An opens the terminal and a container that worked on Friday is not there. Do not guess and do not change five things at once. Go through four steps, in order: <strong>state</strong>, <strong>logs</strong>, <strong>settings</strong>, <strong>look inside</strong>. Then change one thing and try again.</p>
-<p><img alt="A flowchart. Step 1, state: Created means read the error from run or up. Exited, Restarting or unhealthy leads to step 2, logs. Exit code 127 means a wrong command, 137 means check OOMKilled. Step 3 is settings, step 4 is look inside. Then change one thing and try again." src="../../images/stage8/debug_method/01_four_steps.png" /></p>
+<p>A container that worked on Friday is broken on Monday. Do not guess. Go through four steps, in order: <strong>state</strong>, <strong>logs</strong>, <strong>settings</strong>, <strong>look inside</strong>. Then change one thing and try again.</p>
+<p><img alt="A flowchart. Step 1, state: Created means read the error from run or up. Exited or Restarting leads to step 2, logs. Created includes exit code 127, command not found. Unhealthy leads to the healthcheck result. Exit code 137 means check OOMKilled. Step 3 is settings, step 4 is look inside. Then change one thing and try again." src="../../images/stage8/debug_method/01_four_steps.png" /></p>
 <h2>Step 1: state</h2>
 <pre><code class="language-bash">docker ps -a
 docker compose ps -a
@@ -66,11 +66,11 @@ docker compose ps -a
 <pre><code class="language-bash">docker logs NAME
 docker compose logs SERVICE
 </code></pre>
-<p>Start at the <strong>first</strong> error. Later errors are often caused by it. In a Python traceback, the <strong>last</strong> line names the error.</p>
+<p>Start at the <strong>first</strong> error. Later errors are often caused by it. In a Python traceback, skip the lines that start with <code>File</code>. Find the first line that starts with an error name, such as <code>KeyError:</code> or <code>psycopg.OperationalError:</code>.</p>
 <p>In a stack, fix the service that fails first. A service that waits for it stays in <code>Created</code> and has nothing to tell you.</p>
 <h2>Step 3: settings</h2>
 <p>Is the value what you think it is? <code>docker inspect</code> shows what one container really got. <code>docker compose config</code> shows the whole file as Compose reads it: it finds YAML mistakes, and it shows ports, variables and healthchecks.</p>
-<p>If a container runs but the page does not answer, compare two numbers: the <strong>right</strong> side of the <code>ports</code> line, and the port the program says it listens on in its log. <code>curl</code> often says <code>Empty reply from server</code> when they differ.</p>
+<p>If a container runs but the page does not answer, compare two numbers: the <strong>right</strong> side of the <code>ports</code> line, and the port the program says it listens on in its log. When they differ, <code>curl</code> may say <code>Empty reply from server</code> or <code>Connection reset by peer</code>.</p>
 <h2>Step 4: look inside</h2>
 <pre><code class="language-bash">docker exec -it NAME sh                        # it is running
 docker run --rm -it IMAGE sh                   # it stops at once
@@ -88,7 +88,7 @@ docker run --rm -it --entrypoint sh IMAGE      # the image has an ENTRYPOINT
 <tbody>
 <tr>
 <td><code>port is already allocated</code> or <code>address already in use</code></td>
-<td>the port on your computer is taken: change the <strong>left</strong> number</td>
+<td>the port on your computer is taken: change your computer&rsquo;s port, the <code>18088</code> in <code>127.0.0.1:18088:80</code></td>
 </tr>
 <tr>
 <td><code>not found</code> after an image name</td>
@@ -129,7 +129,7 @@ docker ps -a --filter name=dlearn-report
 <pre><code class="language-text">CONTAINER ID   IMAGE                          COMMAND                  CREATED         STATUS                    PORTS     NAMES
 0cdf42998d05   python:3.13.18-slim-bookworm   &quot;python -c 'import o…&quot;   3 seconds ago   Exited (1) 1 second ago             dlearn-report
 </code></pre>
-<p>It started and ended with code 1. Your id and times will differ. Read the logs:</p>
+<p>It ended with code 1. Your id and times will differ. Read the logs:</p>
 <pre><code class="language-bash">docker logs dlearn-report
 </code></pre>
 <pre><code class="language-text">Traceback (most recent call last):
@@ -160,11 +160,9 @@ docker run --rm -e CITY=Hanoi python:3.13.18-slim-bookworm python -c 'import os;
 <li><strong>Mac:</strong> Docker Desktop, Settings, Resources.</li>
 <li><strong>WSL:</strong> the <code>.wslconfig</code> file in your Windows user folder sets the limit for WSL 2.</li>
 </ul>
-<p>You will meet this again with Spark.</p>
 <h2>Common mistakes</h2>
 <ul>
 <li>Using <code>docker ps</code> without <code>-a</code>, so the dead container is invisible.</li>
-<li>Changing the file before reading the logs.</li>
 <li>Changing several things at once. You do not learn which one helped.</li>
 <li>Editing <code>compose.yaml</code> and not running <code>docker compose up -d</code> again. After a code change, add <code>--build</code>.</li>
 </ul>

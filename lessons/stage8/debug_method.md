@@ -1,8 +1,8 @@
 # A method for broken containers
 
-It is Monday. An opens the terminal and a container that worked on Friday is not there. Do not guess and do not change five things at once. Go through four steps, in order: **state**, **logs**, **settings**, **look inside**. Then change one thing and try again.
+A container that worked on Friday is broken on Monday. Do not guess. Go through four steps, in order: **state**, **logs**, **settings**, **look inside**. Then change one thing and try again.
 
-![A flowchart. Step 1, state: Created means read the error from run or up. Exited, Restarting or unhealthy leads to step 2, logs. Exit code 127 means a wrong command, 137 means check OOMKilled. Step 3 is settings, step 4 is look inside. Then change one thing and try again.](../../images/stage8/debug_method/01_four_steps.png)
+![A flowchart. Step 1, state: Created means read the error from run or up. Exited or Restarting leads to step 2, logs. Created includes exit code 127, command not found. Unhealthy leads to the healthcheck result. Exit code 137 means check OOMKilled. Step 3 is settings, step 4 is look inside. Then change one thing and try again.](../../images/stage8/debug_method/01_four_steps.png)
 
 ## Step 1: state
 
@@ -42,7 +42,7 @@ docker logs NAME
 docker compose logs SERVICE
 ```
 
-Start at the **first** error. Later errors are often caused by it. In a Python traceback, the **last** line names the error.
+Start at the **first** error. Later errors are often caused by it. In a Python traceback, skip the lines that start with `File`. Find the first line that starts with an error name, such as `KeyError:` or `psycopg.OperationalError:`.
 
 In a stack, fix the service that fails first. A service that waits for it stays in `Created` and has nothing to tell you.
 
@@ -50,7 +50,7 @@ In a stack, fix the service that fails first. A service that waits for it stays 
 
 Is the value what you think it is? `docker inspect` shows what one container really got. `docker compose config` shows the whole file as Compose reads it: it finds YAML mistakes, and it shows ports, variables and healthchecks.
 
-If a container runs but the page does not answer, compare two numbers: the **right** side of the `ports` line, and the port the program says it listens on in its log. `curl` often says `Empty reply from server` when they differ.
+If a container runs but the page does not answer, compare two numbers: the **right** side of the `ports` line, and the port the program says it listens on in its log. When they differ, `curl` may say `Empty reply from server` or `Connection reset by peer`.
 
 ## Step 4: look inside
 
@@ -66,7 +66,7 @@ Then `pwd` and `ls` show the folder you are in and the files that are there.
 
 | Message | Meaning |
 |---|---|
-| `port is already allocated` or `address already in use` | the port on your computer is taken: change the **left** number |
+| `port is already allocated` or `address already in use` | the port on your computer is taken: change your computer's port, the `18088` in `127.0.0.1:18088:80` |
 | `not found` after an image name | no such image or tag |
 | `executable file not found in $PATH` (code 127) | the command is not in the image |
 | `can't open file '/app/reports.py'` | wrong file name, folder or `WORKDIR` |
@@ -91,7 +91,7 @@ CONTAINER ID   IMAGE                          COMMAND                  CREATED  
 0cdf42998d05   python:3.13.18-slim-bookworm   "python -c 'import o…"   3 seconds ago   Exited (1) 1 second ago             dlearn-report
 ```
 
-It started and ended with code 1. Your id and times will differ. Read the logs:
+It ended with code 1. Your id and times will differ. Read the logs:
 
 ```bash
 docker logs dlearn-report
@@ -144,12 +144,9 @@ On Mac and Windows, containers also share the memory of one virtual machine:
 - **Mac:** Docker Desktop, Settings, Resources.
 - **WSL:** the `.wslconfig` file in your Windows user folder sets the limit for WSL 2.
 
-You will meet this again with Spark.
-
 ## Common mistakes
 
 - Using `docker ps` without `-a`, so the dead container is invisible.
-- Changing the file before reading the logs.
 - Changing several things at once. You do not learn which one helped.
 - Editing `compose.yaml` and not running `docker compose up -d` again. After a code change, add `--build`.
 
