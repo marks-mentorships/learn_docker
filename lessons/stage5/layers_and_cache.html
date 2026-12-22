@@ -35,9 +35,9 @@ CMD [&quot;python&quot;, &quot;report.py&quot;]
 <pre><code class="language-bash">docker build -t dlearn-cache .
 </code></pre>
 <p>These are the step lines of each build. The other lines are left out.</p>
-<p>First build, with an empty cache for these files:</p>
+<p>First build. Stage 4 images start with the same <code>FROM</code> and <code>WORKDIR</code> lines, so <code>WORKDIR</code> is already cached and only <code>COPY</code> runs:</p>
 <pre><code class="language-text"> =&gt; [1/3] FROM docker.io/library/python:3.13.18-slim-bookworm@sha256:e7eb637a371cde6969075753
- =&gt; [2/3] WORKDIR /app
+ =&gt; CACHED [2/3] WORKDIR /app
  =&gt; [3/3] COPY report.py bookings.csv ./
 </code></pre>
 <p>Second build, nothing changed:</p>
@@ -45,7 +45,7 @@ CMD [&quot;python&quot;, &quot;report.py&quot;]
  =&gt; CACHED [2/3] WORKDIR /app
  =&gt; CACHED [3/3] COPY report.py bookings.csv ./
 </code></pre>
-<p>The <code>FROM</code> line never says <code>CACHED</code> here. Docker does not download the base again.</p>
+<p>The <code>FROM</code> line may not say <code>CACHED</code>, but Docker does not download the base again.</p>
 <p>Third build, after a new comment in <code>report.py</code>:</p>
 <pre><code class="language-text"> =&gt; [1/3] FROM docker.io/library/python:3.13.18-slim-bookworm@sha256:e7eb637a371cde6969075753
  =&gt; CACHED [2/3] WORKDIR /app
@@ -78,7 +78,7 @@ exports
 </ul>
 <p>A secret that reaches a layer stays there. A later <code>RUN rm</code> only hides the file. Anyone who has the image can still read the layer. So keep secrets out of the context.</p>
 <h2>Build without the cache</h2>
-<p>Sometimes you want every step to run again, for example to get newer system packages:</p>
+<p>Sometimes you want the <code>RUN</code> and <code>COPY</code> steps to run again, for example to get newer system packages:</p>
 <pre><code class="language-bash">docker build --no-cache -t dlearn-cache .
 </code></pre>
 <h2>Common mistakes</h2>

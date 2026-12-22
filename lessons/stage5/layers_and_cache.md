@@ -39,11 +39,11 @@ docker build -t dlearn-cache .
 
 These are the step lines of each build. The other lines are left out.
 
-First build, with an empty cache for these files:
+First build. Stage 4 images start with the same `FROM` and `WORKDIR` lines, so `WORKDIR` is already cached and only `COPY` runs:
 
 ```text
  => [1/3] FROM docker.io/library/python:3.13.18-slim-bookworm@sha256:e7eb637a371cde6969075753
- => [2/3] WORKDIR /app
+ => CACHED [2/3] WORKDIR /app
  => [3/3] COPY report.py bookings.csv ./
 ```
 
@@ -55,7 +55,7 @@ Second build, nothing changed:
  => CACHED [3/3] COPY report.py bookings.csv ./
 ```
 
-The `FROM` line never says `CACHED` here. Docker does not download the base again.
+The `FROM` line may not say `CACHED`, but Docker does not download the base again.
 
 Third build, after a new comment in `report.py`:
 
@@ -103,7 +103,7 @@ A secret that reaches a layer stays there. A later `RUN rm` only hides the file.
 
 ## Build without the cache
 
-Sometimes you want every step to run again, for example to get newer system packages:
+Sometimes you want the `RUN` and `COPY` steps to run again, for example to get newer system packages:
 
 ```bash
 docker build --no-cache -t dlearn-cache .
