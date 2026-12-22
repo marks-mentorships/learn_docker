@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Docker Compose</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Docker Compose</h1>
+<p>A <code>docker run</code> line grows fast, and you must type it again each time. <strong>Docker Compose</strong> reads a file, <code>compose.yaml</code>, that says which containers to run. You keep that file in Git.</p>
+<h2>From flags to keys</h2>
+<p>Here is a web server with one port and one folder from your computer, mounted read-only. Make a folder <code>docker-demo</code>, and in it <code>site/index.html</code> with the text <code>&lt;h1&gt;Homestay&lt;/h1&gt;</code>.</p>
+<pre><code class="language-bash">docker run -d --name dlearn-web -p 127.0.0.1:18088:80 \
+  -v &quot;$PWD/site:/usr/share/nginx/html:ro&quot; nginx:1.30.9-alpine
+</code></pre>
+<p>Remove it with <code>docker rm -f dlearn-web</code>. The same thing as <code>compose.yaml</code>:</p>
+<pre><code class="language-yaml">name: dlearn-site
+
+services:
+  web:
+    image: nginx:1.30.9-alpine
+    ports:
+      - &quot;127.0.0.1:18088:80&quot;
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+</code></pre>
+<p><img alt="On the left, the parts of a docker run command, numbered 1 to 4: name, port, folder and image. On the right, compose.yaml with the same numbers next to the service name, ports, volumes and image." src="../../images/stage6/compose_basics/01_flags_to_keys.png" /></p>
+<p>A <strong>service</strong> is one entry under <code>services:</code>. A <strong>stack</strong> is all of them together.</p>
+<table>
+<thead>
+<tr>
+<th><code>docker run</code></th>
+<th><code>compose.yaml</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--name</code></td>
+<td>the service name</td>
+</tr>
+<tr>
+<td>image</td>
+<td><code>image:</code></td>
+</tr>
+<tr>
+<td><code>docker build</code></td>
+<td><code>build:</code></td>
+</tr>
+<tr>
+<td><code>-p</code></td>
+<td><code>ports:</code></td>
+</tr>
+<tr>
+<td><code>-v</code></td>
+<td><code>volumes:</code></td>
+</tr>
+<tr>
+<td><code>-e NAME=value</code></td>
+<td><code>environment:</code>, then <code>NAME: value</code></td>
+</tr>
+</tbody>
+</table>
+<h2>YAML rules</h2>
+<ul>
+<li>Indent with spaces, never tabs. Use two spaces per level.</li>
+<li>A list item starts with a dash and a space.</li>
+<li>Put quotes around port lines.</li>
+</ul>
+<p><code>docker compose config</code> reads the file and prints what Compose understood. A tab gives <code>found character that cannot start any token</code>. A service with nothing under it gives <code>services.db must be a mapping</code>.</p>
+<h2>Run the stack</h2>
+<p>Run these in the folder that holds <code>compose.yaml</code>. Elsewhere you get <code>no configuration file provided: not found</code>.</p>
+<pre><code class="language-bash">docker compose up -d
+docker compose ps
+</code></pre>
+<pre><code>NAME                IMAGE                 COMMAND                  SERVICE   CREATED         STATUS         PORTS
+dlearn-site-web-1   nginx:1.30.9-alpine   &quot;/docker-entrypoint.…&quot;   web       7 seconds ago   Up 2 seconds   127.0.0.1:18088-&gt;80/tcp
+</code></pre>
+<ul>
+<li><code>up -d</code> creates and starts everything in the background.</li>
+<li><code>ps</code> lists the running containers of this stack. <code>ps -a</code> also lists stopped ones.</li>
+<li><code>docker compose logs web</code> shows the output of one service.</li>
+<li><code>down</code> removes the containers and the network.</li>
+</ul>
+<h2>Names and the network</h2>
+<p><code>name:</code> sets the <strong>project</strong> name. Compose puts it in front of what it makes: the container <code>dlearn-site-web-1</code>, the network <code>dlearn-site_default</code>.</p>
+<p>Each project gets its own network, so you do not create one. The service name is the host name: another service in this file would reach the web server at <code>http://web</code>.</p>
+<h2>More than one service</h2>
+<p>A second service goes at the same indent as the first. With <code>build:</code>, Compose builds the image from a folder that holds a <code>Dockerfile</code>.</p>
+<pre><code class="language-yaml">services:
+  web:
+    image: nginx:1.30.9-alpine
+
+  report:
+    build: ./job
+</code></pre>
+<p>Start it with <code>docker compose up -d --build</code>. Without <code>--build</code>, Compose reuses the image it built before, even if your code changed.</p>
+<p>Compose starts a service, but it does not wait until the program inside is ready. A job that needs a database must try again until it answers. Stage 7 fixes this properly.</p>
+<h2>Named volumes</h2>
+<p>A named volume appears <strong>twice</strong>: where the service mounts it, and under <code>volumes:</code> at the left edge.</p>
+<pre><code class="language-yaml">services:
+  box:
+    image: alpine:3.25.1
+    command: sleep 600
+    volumes:
+      - notes:/notes
+
+volumes:
+  notes:
+</code></pre>
+<p>If you forget the second part, you get <code>service "box" refers to undefined volume notes</code>. In a project named <code>dlearn-demo</code>, the volume is called <code>dlearn-demo_notes</code>.</p>
+<p><code>docker compose down</code> keeps named volumes. <code>docker compose down -v</code> deletes them, <strong>with all their data</strong>.</p>
+<h2>Old files</h2>
+<p>Older files start with <code>version:</code>. Compose ignores it and warns: <code>the attribute `version` is obsolete</code>. Delete the line.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>Tabs, or keys at the wrong indent.</li>
+<li>A volume mounted in a service but not declared at the bottom.</li>
+<li><code>down -v</code> when you wanted to keep the data.</li>
+<li>Editing code and running <code>up</code> without <code>--build</code>.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>

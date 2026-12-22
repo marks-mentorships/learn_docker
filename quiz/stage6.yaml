@@ -1,0 +1,113 @@
+topic: stage6_compose
+questions:
+  - id: stage6_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "A Python script in a container connects to `localhost:5432`. Postgres runs in another container on the same network. What happens?"
+    options:
+      a: "It fails, because `localhost` is the script's own container"
+      b: "It works, because both containers are on the same network"
+      c: "It reaches the Postgres that runs on your computer, if there is one"
+      d: "It works only if Postgres was started with `-p 5432:5432`"
+    answer: a
+    explanation: |
+      Inside a container, `localhost` means that container. No Postgres runs there. Use the other container's name as the host.
+    related_item: networks
+
+  - id: stage6_02
+    difficulty: easy
+    type: multiple_choice
+    prompt: "Two containers run without `--network`. One runs `ping dlearn-db` to find the other and gets `bad address`. Why?"
+    options:
+      a: "The other container has not published any port on your computer"
+      b: "The default `bridge` network does not look up container names"
+      c: "`ping` needs an IP address and can never use a name"
+      d: "Containers on the default network are cut off from each other completely"
+    answer: b
+    explanation: |
+      Name lookup works on networks that you create, not on the default `bridge` network. The containers can still reach each other by IP address, but addresses change.
+    related_item: two_containers
+
+  - id: stage6_03
+    difficulty: medium
+    type: multiple_choice
+    prompt: "`dlearn-db` runs with `-p 127.0.0.1:15432:5432`. Which address does a client container on the same network use?"
+    options:
+      a: "`localhost:15432`"
+      b: "`dlearn-db:15432`"
+      c: "`dlearn-db:5432`"
+      d: "`localhost:5432`"
+    answer: c
+    explanation: |
+      Between containers you use the name and the port inside the container. The port 15432 exists only on your computer.
+    related_item: networks
+
+  - id: stage6_04
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A compose file has the services `db` and `load`. What should `load` use as the database host?"
+    options:
+      a: "The project name from the `name:` line"
+      b: "`localhost`, since both are in one file"
+      c: "The IP address that `docker inspect` shows"
+      d: "`db`"
+    answer: d
+    explanation: |
+      Compose makes one network per project, and each service name is a host name on it. An IP address can change.
+    related_item: compose_stack
+
+  - id: stage6_05
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A service lists `pgdata:/var/lib/postgresql/data` under its `volumes:`. What else does the file need?"
+    options:
+      a: "`pgdata:` under a `volumes:` key at the left edge"
+      b: "A folder called `pgdata` next to compose.yaml"
+      c: "A `docker volume create pgdata` before `up`"
+      d: "Nothing else: Compose creates the volume on its own"
+    answer: a
+    explanation: |
+      A named volume appears twice: in the service that mounts it, and in the top `volumes:` block. Without the second one Compose says the service refers to an undefined volume.
+    related_item: compose_stack
+
+  - id: stage6_06
+    difficulty: medium
+    type: multiple_choice
+    prompt: "The file has `${DB_PORT:-15432}`. `DB_PORT` is not set anywhere. What does Compose do?"
+    options:
+      a: "It stops and prints 15432 as the error message"
+      b: "It uses 15432"
+      c: "It uses empty text and warns you about it"
+      d: "It asks you to type a value in the terminal"
+    answer: b
+    explanation: |
+      `:-` gives a default. `:?` is the form that stops with a message. A plain `${DB_PORT}` gives empty text and a warning.
+    related_item: compose_env
+
+  - id: stage6_07
+    difficulty: medium
+    type: multiple_choice
+    prompt: "`.env` holds `API_KEY=abc`. compose.yaml never mentions `API_KEY` and has no `env_file:`. Does the container get it?"
+    options:
+      a: "Yes, Compose passes every line of `.env` to each container"
+      b: "Yes, but only to the first service in the file"
+      c: "No, `.env` only fills in `${...}` in compose.yaml"
+      d: "Only after `docker compose up` is run with `--build`"
+    answer: c
+    explanation: |
+      `.env` is used to replace variables in the compose file. To put a value in the container, use `environment:` or `env_file:`.
+    related_item: env_files
+
+  - id: stage6_08
+    difficulty: easy
+    type: multiple_choice
+    prompt: "You are not sure which port Compose will use. Your file takes it from a variable. What does `docker compose config` show you?"
+    options:
+      a: "The ports of the containers that are running right now"
+      b: "The text of compose.yaml exactly as you typed it"
+      c: "The settings stored in Docker Desktop for this folder"
+      d: "The file with all variables filled in"
+    answer: d
+    explanation: |
+      `config` prints what Compose will use, after all replacements. It does not start anything. It prints passwords too, so do not paste it in a chat.
+    related_item: env_files

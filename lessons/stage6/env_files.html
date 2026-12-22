@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Variables and .env files</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Variables and .env files</h1>
+<p>A password written in <code>compose.yaml</code> goes to Git with the file. Compose can take the value from somewhere else.</p>
+<h2>Variables in compose.yaml</h2>
+<p>Compose replaces <code>${NAME}</code> in the file with a value before it does anything else.</p>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>When <code>NAME</code> has no value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>${NAME}</code></td>
+<td>empty text, and a warning</td>
+</tr>
+<tr>
+<td><code>${NAME:-18088}</code></td>
+<td>uses the default, <code>18088</code></td>
+</tr>
+<tr>
+<td><code>${NAME:?some message}</code></td>
+<td>stops and shows your message</td>
+</tr>
+</tbody>
+</table>
+<p><code>:-</code> and <code>:?</code> treat an empty value like a missing one.</p>
+<h2>Where the value comes from</h2>
+<p>Compose looks in your <strong>shell</strong> first, then in a file called <code>.env</code> next to <code>compose.yaml</code>. After that comes the default.</p>
+<p><img alt="Three boxes in a row: your shell, then the .env file, then the default. The first one that has a value fills in compose.yaml. A separate arrow goes from environment in compose.yaml into the container." src="../../images/stage6/env_files/01_where_values_come_from.png" /></p>
+<p>Try it with this <code>compose.yaml</code>:</p>
+<pre><code class="language-yaml">name: dlearn-var
+
+services:
+  web:
+    image: nginx:1.30.9-alpine
+    ports:
+      - &quot;127.0.0.1:${WEB_PORT:-18088}:80&quot;
+</code></pre>
+<p>With no <code>.env</code> and nothing in the shell, <code>docker compose config</code> prints this under <code>web</code> (cut to the port):</p>
+<pre><code class="language-yaml">    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 80
+        published: &quot;18088&quot;
+        protocol: tcp
+</code></pre>
+<p><code>published</code> is the port on your computer. Now make <code>.env</code>:</p>
+<pre><code class="language-bash">echo WEB_PORT=18089 &gt; .env
+docker compose config | grep published
+</code></pre>
+<pre><code>        published: &quot;18089&quot;
+</code></pre>
+<p>Keep <code>.env</code> and set the variable in the shell, for this one command:</p>
+<pre><code class="language-bash">WEB_PORT=18090 docker compose config | grep published
+</code></pre>
+<pre><code>        published: &quot;18090&quot;
+</code></pre>
+<p>The shell wins.</p>
+<h2>.env does not reach the container</h2>
+<p>This is the point most people mix up. <code>.env</code> fills in <code>compose.yaml</code>. It does <strong>not</strong> give the container any variable.</p>
+<p>Add a line to <code>.env</code>, start the stack, and look for it inside:</p>
+<pre><code class="language-bash">echo API_KEY=abc123 &gt;&gt; .env
+docker compose up -d
+docker compose exec web env | grep API_KEY
+</code></pre>
+<p>Nothing is printed. <code>exec web env</code> lists the variables inside the running <code>web</code> container. Now ask for the variable in the service:</p>
+<pre><code class="language-yaml">    environment:
+      API_KEY: ${API_KEY:?add it to .env}
+</code></pre>
+<pre><code class="language-bash">docker compose up -d
+docker compose exec web env | grep API_KEY
+</code></pre>
+<pre><code>API_KEY=abc123
+</code></pre>
+<p>Another way is <code>env_file: app.env</code> in the service. It puts <strong>every</strong> line of that file into the container.</p>
+<h2>A missing value</h2>
+<p>Remove <code>.env</code> and Compose stops:</p>
+<pre><code>error while interpolating services.web.environment.API_KEY: required variable API_KEY is missing a value: add it to .env
+</code></pre>
+<p><em>Interpolating</em> means replacing the <code>${...}</code> parts. Every <code>docker compose</code> command reads the file, so <code>down</code> stops with this error too. Put <code>.env</code> back first.</p>
+<p>A plain <code>${NOTE}</code> with no value does not stop. It warns and goes on with empty text:</p>
+<pre><code>level=warning msg=&quot;The \&quot;NOTE\&quot; variable is not set. Defaulting to a blank string.&quot;
+</code></pre>
+<h2>What goes to Git</h2>
+<ul>
+<li>Commit <code>env.example</code> with harmless values. It tells others which variables to set.</li>
+<li>Put <code>.env</code> in <code>.gitignore</code>. It holds the real values.</li>
+</ul>
+<p><code>docker compose config</code> shows the file after all replacements. Use it before you guess. It also prints passwords, so do not paste its output into a chat or an issue.</p>
+<h2>Clean up</h2>
+<pre><code class="language-bash">docker compose down
+</code></pre>
+<h2>Common mistakes</h2>
+<ul>
+<li>Expecting a line in <code>.env</code> to show up inside the container.</li>
+<li>A plain <code>${NAME}</code> for a password, so a missing value becomes empty text.</li>
+<li>An old value left in your shell that wins over <code>.env</code>.</li>
+<li>Committing <code>.env</code>.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>

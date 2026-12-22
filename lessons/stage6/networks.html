@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Container networks</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Container networks</h1>
+<p>An&rsquo;s loader must talk to Postgres, and each one runs in its own container. A <strong>network</strong> is what lets containers reach each other.</p>
+<h2>Names do not work on the default network</h2>
+<p>Every container joins a network called <code>bridge</code> unless you say otherwise. On it, containers have IP addresses, but they cannot find each other by name.</p>
+<pre><code class="language-bash">docker run -d --name dlearn-a alpine:3.25.1 sleep 600
+docker run --rm alpine:3.25.1 ping -c 1 dlearn-a
+</code></pre>
+<pre><code>ping: bad address 'dlearn-a'
+</code></pre>
+<p><code>ping</code> asks &ldquo;is this machine there?&rdquo;. Here it cannot even turn the name into an address.</p>
+<pre><code class="language-bash">docker rm -f dlearn-a
+</code></pre>
+<h2>A network you create</h2>
+<p>On a network that you create, Docker runs a small name server. A container&rsquo;s name is its host name.</p>
+<pre><code class="language-bash">docker network create dlearn-lab
+docker run -d --name dlearn-web --network dlearn-lab -p 127.0.0.1:18088:80 nginx:1.30.9-alpine
+docker run --rm --network dlearn-lab alpine:3.25.1 ping -c 1 dlearn-web
+</code></pre>
+<pre><code>PING dlearn-web (192.168.164.2): 56 data bytes
+64 bytes from 192.168.164.2: seq=0 ttl=64 time=0.236 ms
+
+--- dlearn-web ping statistics ---
+1 packets transmitted, 1 packets received, 0% packet loss
+round-trip min/avg/max = 0.236/0.236/0.236 ms
+</code></pre>
+<ul>
+<li><code>docker network create dlearn-lab</code> makes the network.</li>
+<li><code>--network dlearn-lab</code> puts a container on it. Every container that must talk needs this flag.</li>
+</ul>
+<p>Your IP address and times will differ. Use the name, never the address.</p>
+<p><img alt="A box for your computer holds a network with two containers, dlearn-client and dlearn-db. The client reaches dlearn-db:5432 inside the network. A program on your computer reaches the same database at localhost:15432." src="../../images/stage6/networks/01_two_ways_in.png" /></p>
+<h2>localhost is the container itself</h2>
+<p>Inside a container, <code>localhost</code> means that container. It is not your computer, and it is not the container next to it.</p>
+<pre><code class="language-bash">docker run --rm --network dlearn-lab alpine:3.25.1 wget -qO- http://localhost
+</code></pre>
+<pre><code>wget: can't connect to remote host: Connection refused
+</code></pre>
+<p><code>wget -qO-</code> fetches a page and prints it. No web server runs in this alpine container, so nothing answers.</p>
+<h2>Use the container&rsquo;s port</h2>
+<p>The web server has two addresses:</p>
+<table>
+<thead>
+<tr>
+<th>Who asks</th>
+<th>Address</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Your computer (browser, <code>curl</code>)</td>
+<td><code>http://localhost:18088</code></td>
+</tr>
+<tr>
+<td>A container on <code>dlearn-lab</code></td>
+<td><code>http://dlearn-web</code> (port 80)</td>
+</tr>
+</tbody>
+</table>
+<p>Between containers, use the port the program listens on <strong>inside</strong> its container. The published port exists only on your computer, so containers need no <code>-p</code> to talk to each other.</p>
+<pre><code class="language-bash">docker run --rm --network dlearn-lab alpine:3.25.1 wget -qO- http://dlearn-web:18088
+</code></pre>
+<pre><code>wget: can't connect to remote host (192.168.164.2): Connection refused
+</code></pre>
+<p>The same rule holds for Postgres: containers use 5432, even if you published it as 15432.</p>
+<p>A database client takes the host name with <code>-h</code>. <code>pg_isready -h SOME_NAME</code> asks the Postgres on that host whether it accepts connections. It does not log in.</p>
+<h2>From a container to your computer</h2>
+<p>Sometimes a container must reach a program that runs on your computer. Use the name <code>host.docker.internal</code>.</p>
+<ul>
+<li><strong>Mac:</strong> Docker Desktop and OrbStack know this name already.</li>
+<li><strong>WSL:</strong> Docker Desktop knows it too. With Docker Engine installed inside Ubuntu, add <code>--add-host host.docker.internal:host-gateway</code> to <code>docker run</code>. There, a program that listens only on <code>127.0.0.1</code> still cannot be reached.</li>
+</ul>
+<h2>Clean up</h2>
+<p>A network cannot be removed while a running container uses it. Remove the containers first.</p>
+<pre><code class="language-bash">docker rm -f dlearn-web
+docker network rm dlearn-lab
+</code></pre>
+<h2>Common mistakes</h2>
+<ul>
+<li><code>localhost</code> as the database host inside a container. Use the other container&rsquo;s name.</li>
+<li>The published port (15432) between containers. Use 5432.</li>
+<li><code>--network</code> on only one of the two containers.</li>
+<li>Expecting names to work on the default <code>bridge</code> network.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>
