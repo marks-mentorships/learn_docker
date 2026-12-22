@@ -1,0 +1,113 @@
+topic: stage4
+questions:
+  - id: stage4_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "A Dockerfile has `RUN echo build` and `CMD [\"echo\", \"start\"]`. You build once and run the image three times. What happens?"
+    options:
+      a: "`build` is printed on each run, and `start` only during the one build"
+      b: "`build` runs during the build, and `start` is printed on each run"
+      c: "Both lines run during the build, and the three runs print nothing"
+      d: "Both lines run again every time a container starts from the image"
+    answer: b
+    explanation: |
+      `RUN` happens once, at build time, and its result is saved in the image. `CMD` happens at every start.
+    related_item: dockerfile_basics
+
+  - id: stage4_02
+    difficulty: easy
+    type: multiple_choice
+    prompt: "In `docker build -t dlearn-report .`, what is the dot?"
+    options:
+      a: "The folder inside the image where the files go"
+      b: "The version tag that the new image will get"
+      c: "The folder that COPY can read files from"
+      d: "A sign that Docker should build without any cache"
+    answer: c
+    explanation: |
+      The dot is the build context. `COPY` can only take files from that folder.
+    related_item: first_dockerfile
+
+  - id: stage4_03
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A Dockerfile has `WORKDIR /app` and then `COPY report.py ./`. Where does report.py end up?"
+    options:
+      a: "At `/app/report.py` inside the image"
+      b: "At `/report.py`, at the top of the image"
+      c: "In an `app` folder on your own computer"
+      d: "Nowhere, until `RUN mkdir /app` is added"
+    answer: a
+    explanation: |
+      `WORKDIR` makes the folder and works in it, so `./` means `/app`.
+    related_item: first_dockerfile
+
+  - id: stage4_04
+    difficulty: medium
+    type: multiple_choice
+    prompt: "Your folder has a Dockerfile with `COPY ../prices.csv ./`, and prices.csv is only in the folder above. What does `docker build .` do?"
+    options:
+      a: "It copies the file from the folder above into the image"
+      b: "It skips that line and finishes the image without the file"
+      c: "It asks you to allow reading outside the folder first"
+      d: "It fails, because COPY cannot read outside the context"
+    answer: d
+    explanation: |
+      `COPY` reads only from the build context. Docker looks for `prices.csv` inside it, does not find it and stops with `not found`.
+    related_item: dockerfile_basics
+
+  - id: stage4_05
+    difficulty: medium
+    type: multiple_choice
+    prompt: "What is the difference between `CMD [\"python\", \"report.py\"]` and `CMD python report.py`?"
+    options:
+      a: "The list form runs at build time, the plain form at every start"
+      b: "The list form runs python directly, the plain form uses a shell"
+      c: "The list form accepts single quotes, the plain form does not"
+      d: "The list form can be replaced at run time, the plain form cannot"
+    answer: b
+    explanation: |
+      The plain form runs the command through `/bin/sh -c`. The list form starts the program itself.
+    related_item: cmd_and_entrypoint
+
+  - id: stage4_06
+    difficulty: easy
+    type: multiple_choice
+    prompt: "An image has `CMD [\"echo\", \"hello\"]` and no ENTRYPOINT. You run `docker run --rm IMAGE date`. What runs?"
+    options:
+      a: "`echo hello date`"
+      b: "`echo hello`, then `date`"
+      c: "`date`"
+      d: "`echo date`"
+    answer: c
+    explanation: |
+      Words after the image name replace all of `CMD`.
+    related_item: cmd_and_entrypoint
+
+  - id: stage4_07
+    difficulty: medium
+    type: multiple_choice
+    prompt: "An image has `ENTRYPOINT [\"echo\", \"city:\"]` and `CMD [\"Hanoi\"]`. You run `docker run --rm IMAGE Hue`. What is printed?"
+    options:
+      a: "`city: Hue`"
+      b: "`city: Hanoi Hue`"
+      c: "`Hue`"
+      d: "`city: Hanoi`"
+    answer: a
+    explanation: |
+      `Hue` takes the place of `CMD`, and is added to `ENTRYPOINT`.
+    related_item: entrypoint_args
+
+  - id: stage4_08
+    difficulty: hard
+    type: multiple_choice
+    prompt: "An image has a list-form ENTRYPOINT that runs a report. How do you open a shell in it?"
+    options:
+      a: "`docker run --rm -it IMAGE sh`"
+      b: "`docker run --rm -it IMAGE --entrypoint=sh`"
+      c: "`docker build --entrypoint sh IMAGE`"
+      d: "`docker run --rm -it --entrypoint sh IMAGE`"
+    answer: d
+    explanation: |
+      `--entrypoint` is an option of `docker run`, so it goes before the image name. After the image name, words such as `sh` are only added to the entrypoint.
+    related_item: cmd_and_entrypoint

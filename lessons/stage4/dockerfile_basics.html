@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Your first Dockerfile</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Your first Dockerfile</h1>
+<p>So far you ran images that other people made. Now An makes one, so that Tuan can run An&rsquo;s report without installing anything.</p>
+<h2>A Dockerfile is the recipe</h2>
+<p>A <strong>Dockerfile</strong> is a text file named <code>Dockerfile</code>, with one instruction per line. <code>docker build</code> reads it and makes an image.</p>
+<pre><code class="language-bash">docker build -t dlearn-report .
+</code></pre>
+<ul>
+<li><code>docker build</code> makes an image from a Dockerfile.</li>
+<li><code>-t dlearn-report</code> gives the image a name.</li>
+<li><code>.</code> is the folder to build from. Here: the folder you are in.</li>
+</ul>
+<p><img alt="A folder with Dockerfile, report.py and bookings.csv. docker build turns it into an image made of the instructions FROM, WORKDIR, COPY and CMD. docker run starts a container that prints a table. RUN and COPY happen at build time, CMD at every start." src="../../images/stage4/dockerfile_basics/01_build_and_run.png" /></p>
+<h2>The five instructions</h2>
+<table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FROM python:3.13.18-slim-bookworm</code></td>
+<td>picks the base image to start from</td>
+</tr>
+<tr>
+<td><code>WORKDIR /app</code></td>
+<td>makes the folder <code>/app</code> in the image and works in it</td>
+</tr>
+<tr>
+<td><code>COPY one.py two.csv ./</code></td>
+<td>copies files from your folder into the image</td>
+</tr>
+<tr>
+<td><code>RUN pip install ...</code></td>
+<td>runs a command while the image is built</td>
+</tr>
+<tr>
+<td><code>CMD ["python", "one.py"]</code></td>
+<td>says what a container runs when it starts</td>
+</tr>
+</tbody>
+</table>
+<p><code>COPY</code> takes the sources first and the destination last. <code>./</code> means the current folder of the image, the one <code>WORKDIR</code> set. When you copy several files, end the destination with <code>/</code>, so that it is a folder.</p>
+<p><code>CMD</code> takes a list in square brackets: the program, then each argument, each in double quotes. A Dockerfile has one <code>CMD</code>. If you write two, only the last one counts.</p>
+<h2>The build context</h2>
+<p>The dot in <code>docker build -t NAME .</code> is the <strong>build context</strong>: the only folder <code>COPY</code> can read from. A line like <code>COPY ../notes.txt ./</code> cannot reach the folder above. Docker looks for <code>notes.txt</code> inside the context, and the build stops:</p>
+<pre><code>ERROR: failed to build: failed to solve: failed to compute cache key: failed to calculate checksum of ref ...: &quot;/notes.txt&quot;: not found
+</code></pre>
+<p>Put every file you need in the folder you build.</p>
+<h2>RUN is build time, CMD is start time</h2>
+<p><code>RUN</code> happens once, when you build. The result is saved in the image. <code>CMD</code> does not run during the build. It runs every time a container starts. Most beginners mix these two up.</p>
+<ul>
+<li>Installing a package: <code>RUN</code>.</li>
+<li>Printing today&rsquo;s report: <code>CMD</code>.</li>
+</ul>
+<h2>Installing Python packages</h2>
+<p>A <strong>requirements.txt</strong> file lists packages, one per line, with exact versions such as <code>tabulate==0.10.0</code>. The exact version keeps the image the same next month.</p>
+<p>The command that installs them in the image is:</p>
+<pre><code class="language-bash">pip install --no-cache-dir -r requirements.txt
+</code></pre>
+<ul>
+<li><code>-r requirements.txt</code> installs everything in the file.</li>
+<li><code>--no-cache-dir</code> does not keep the downloaded files, so the image is smaller.</li>
+</ul>
+<p>pip runs inside the image, so the file must be in the image before pip reads it. You need no virtual environment: the image is the environment.</p>
+<p>The build output may show <code>WARNING: Running pip as the 'root' user ...</code> and a notice about a newer pip. Both are harmless here.</p>
+<h2>A worked example</h2>
+<p>Make an empty folder, go into it, and create a file named <code>Dockerfile</code> with two lines:</p>
+<pre><code class="language-dockerfile">FROM alpine:3.25.1
+CMD [&quot;echo&quot;, &quot;hello from my image&quot;]
+</code></pre>
+<p>Build it:</p>
+<pre><code class="language-bash">docker build -t dlearn-hi .
+</code></pre>
+<p>The output ends like this. Ids, times and the text after <code>docker:</code> differ on your computer:</p>
+<pre><code>[+] Building 1.8s (5/5) FINISHED                                docker:orbstack
+ =&gt; [internal] load build definition from Dockerfile                       0.1s
+ ...
+ =&gt; CACHED [1/1] FROM docker.io/library/alpine:3.25.1@sha256:deacde40308b  0.1s
+ =&gt; exporting to image                                                     0.2s
+ ...
+ =&gt; =&gt; naming to docker.io/library/dlearn-hi:latest                        0.0s
+</code></pre>
+<p><code>CACHED</code> means Docker already had that step. Now run it:</p>
+<pre><code class="language-bash">docker run --rm dlearn-hi
+</code></pre>
+<pre><code>hello from my image
+</code></pre>
+<h2>Building again</h2>
+<p>If you change a file, build again. A container never sees your edit by itself.</p>
+<p>Building with the same name moves the name to the new image. Containers that already run keep the old image. To use the new one, start a new container.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>Leaving out the dot at the end of <code>docker build</code>.</li>
+<li>Editing a file and running the image again without a build.</li>
+<li>Using <code>RUN</code> for the program that should run at start.</li>
+<li>Single quotes in <code>CMD ['python', 'report.py']</code>. The build only warns, then the container fails with <code>/bin/sh: 1: [python,: not found</code>.</li>
+<li><code>COPY a.txt b.txt /app</code> without <code>/</code> at the end, when <code>/app</code> is not a folder yet. You get one file named <code>/app</code>, not a folder.</li>
+<li>Copying a script but not the data file it reads.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>CMD and ENTRYPOINT</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>CMD and ENTRYPOINT</h1>
+<p>Linh wants to ask An&rsquo;s report about one city at a time, without typing the whole Python command. Two instructions decide what a container runs.</p>
+<h2>CMD is the default command</h2>
+<p><code>CMD</code> is what a container runs when you give no words after the image name. If you give words, they <strong>replace all of</strong> <code>CMD</code>.</p>
+<pre><code class="language-dockerfile">FROM alpine:3.25.1
+CMD [&quot;echo&quot;, &quot;city:&quot;, &quot;Hanoi&quot;]
+</code></pre>
+<p><code>docker run --rm IMAGE</code> prints <code>city: Hanoi</code>. <code>docker run --rm IMAGE Hue</code> does not print <code>city: Hue</code>. Docker tries to run a program named <code>Hue</code>:</p>
+<pre><code>... exec: &quot;Hue&quot;: executable file not found in $PATH
+</code></pre>
+<h2>ENTRYPOINT is the fixed part</h2>
+<p><code>ENTRYPOINT</code> is the part that always runs. Words after the image name are <strong>added</strong> to it.</p>
+<p>With both, <code>ENTRYPOINT</code> holds the program and <code>CMD</code> holds the default arguments. Words after the image name replace <code>CMD</code>, so they replace only the defaults.</p>
+<p><img alt="A table. Only CMD: no words runs echo city: Hanoi, the word Hue replaces the command and fails. Only ENTRYPOINT: echo city:, or echo city: Hue. Both: echo city: Hanoi by default, echo city: Hue with the word Hue." src="../../images/stage4/cmd_and_entrypoint/01_three_cases.png" /></p>
+<h2>A worked example</h2>
+<p>In an empty folder, write this <code>Dockerfile</code>:</p>
+<pre><code class="language-dockerfile">FROM alpine:3.25.1
+ENTRYPOINT [&quot;echo&quot;, &quot;city:&quot;]
+CMD [&quot;Hanoi&quot;]
+</code></pre>
+<pre><code class="language-bash">docker build -t dlearn-word .
+docker run --rm dlearn-word
+docker run --rm dlearn-word Hue
+</code></pre>
+<pre><code>city: Hanoi
+city: Hue
+</code></pre>
+<ul>
+<li>The first run adds <code>CMD</code> to <code>ENTRYPOINT</code>: <code>echo city: Hanoi</code>.</li>
+<li>In the second run, <code>Hue</code> takes the place of <code>CMD</code>: <code>echo city: Hue</code>.</li>
+</ul>
+<p>Your words can be options too. Everything after the image name goes to the program. Quote a value that has a space, such as <code>"Hoi An"</code>, so that it stays one word.</p>
+<h2>List form and plain form</h2>
+<p>You can write both instructions in two ways:</p>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Example</th>
+<th>How it runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>list form</td>
+<td><code>ENTRYPOINT ["echo", "city:"]</code></td>
+<td>runs <code>echo</code> directly</td>
+</tr>
+<tr>
+<td>plain form</td>
+<td><code>ENTRYPOINT echo city:</code></td>
+<td>runs it through <code>/bin/sh -c</code></td>
+</tr>
+</tbody>
+</table>
+<p>With a plain-form <code>ENTRYPOINT</code>, words after the image name are lost. The same image built that way prints only <code>city:</code>, with or without <code>Hue</code>. The build warns you:</p>
+<pre><code>- JSONArgsRecommended: JSON arguments recommended for ENTRYPOINT to prevent unintended behavior related to OS signals (line 2)
+</code></pre>
+<p>Use the list form, with double quotes.</p>
+<h2>Open a shell inside the image</h2>
+<p>To look inside an image that has only a <code>CMD</code>, give <code>sh</code> as the command:</p>
+<pre><code class="language-bash">docker run --rm -it IMAGE sh
+</code></pre>
+<p>With an <code>ENTRYPOINT</code>, <code>sh</code> would only be added to it. <code>dlearn-word</code> shows this:</p>
+<pre><code class="language-bash">docker run --rm dlearn-word sh
+</code></pre>
+<pre><code>city: sh
+</code></pre>
+<p>Replace the entrypoint for this one run with <code>--entrypoint</code>. It goes before the image name:</p>
+<pre><code class="language-bash">docker run --rm -it --entrypoint sh dlearn-word
+</code></pre>
+<pre><code>/ # exit
+</code></pre>
+<ul>
+<li><code>-it</code> gives you an interactive terminal.</li>
+<li><code>--entrypoint sh</code> runs <code>sh</code> in place of the image&rsquo;s <code>ENTRYPOINT</code>.</li>
+<li><code>exit</code> leaves the shell.</li>
+</ul>
+<h2>In real images</h2>
+<p>The postgres image uses both. You can read them without starting it:</p>
+<pre><code class="language-bash">docker image inspect postgres:17.12-alpine --format '{{json .Config.Entrypoint}} {{json .Config.Cmd}}'
+</code></pre>
+<pre><code>[&quot;docker-entrypoint.sh&quot;] [&quot;postgres&quot;]
+</code></pre>
+<p>The <code>ENTRYPOINT</code> script prepares the database. Then it runs what <code>CMD</code> says: <code>postgres</code>, the database server.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>Expecting words after the image name to be added to <code>CMD</code>. They replace it.</li>
+<li>Writing the plain form of <code>ENTRYPOINT</code>, then wondering why arguments do nothing.</li>
+<li>Putting the default arguments in <code>ENTRYPOINT</code>. Your words are then added after them, not in their place.</li>
+<li>Writing <code>--entrypoint sh</code> after the image name. There it is just more words for the program.</li>
+<li>Changing the Dockerfile and not building again.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>
