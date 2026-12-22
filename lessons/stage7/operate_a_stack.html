@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Run a stack day to day</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Run a stack day to day</h1>
+<h2>Daily commands</h2>
+<p>Run these in the folder with <code>compose.yaml</code>. <code>SERVICE</code> is a name under <code>services:</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docker compose ps -a</code></td>
+<td>lists the containers, also stopped ones</td>
+</tr>
+<tr>
+<td><code>docker compose logs -f SERVICE</code></td>
+<td>follows the output. <code>Ctrl+C</code> stops following, not the service</td>
+</tr>
+<tr>
+<td><code>docker compose exec SERVICE sh</code></td>
+<td>opens a shell in the running container</td>
+</tr>
+<tr>
+<td><code>docker compose restart SERVICE</code></td>
+<td>stops and starts the same container</td>
+</tr>
+<tr>
+<td><code>docker compose stop</code></td>
+<td>stops the containers and keeps them</td>
+</tr>
+<tr>
+<td><code>docker compose down</code></td>
+<td>removes the containers and the network</td>
+</tr>
+</tbody>
+</table>
+<p><code>docker compose run --rm SERVICE COMMAND</code> starts a <strong>one-time container</strong> from a service, runs your command and removes it. Use it for a load by hand or a SQL shell.</p>
+<h2>What picks up a change?</h2>
+<p><img alt="A decision tree. Code copied into the image needs up -d --build. Settings in compose.yaml need up -d. Code in a bind mount needs a restart of the service, or nothing." src="../../images/stage7/operate_a_stack/01_what_did_you_change.png" /></p>
+<ul>
+<li><strong>Code copied into an image:</strong> <code>docker compose up -d --build</code>. The image holds the copy from build time.</li>
+<li><strong>Settings in <code>compose.yaml</code>:</strong> <code>docker compose up -d</code>. Compose sees the difference and makes a new container.</li>
+<li><strong>Code in a bind mount:</strong> the new file is already in the container. A program that reads it for each request shows it at once. A running Python script does not: restart the service.</li>
+</ul>
+<p><code>restart</code> never uses a new image or new settings.</p>
+<h2>Example: a small room service</h2>
+<p>Tuan has a Python service that answers with one line of text. Its folder has <code>web/app.py</code>, a <code>web/Dockerfile</code> that copies <code>app.py</code> into the image, and this <code>compose.yaml</code>:</p>
+<pre><code class="language-yaml">name: dlearn-rooms
+
+services:
+  web:
+    build: ./web
+    environment:
+      CITY: Hanoi
+    ports:
+      - &quot;127.0.0.1:18089:8000&quot;
+</code></pre>
+<p>After <code>docker compose up -d --build</code>, the page says:</p>
+<pre><code>Open rooms in Hanoi: 4
+</code></pre>
+<p>Tuan changes the 4 to 7 in <code>app.py</code>, then tries each command and reads the page with <code>curl http://localhost:18089</code>. Wait a second after each one.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Page says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docker compose restart web</code></td>
+<td><code>Open rooms in Hanoi: 4</code></td>
+</tr>
+<tr>
+<td><code>docker compose up -d</code></td>
+<td><code>Open rooms in Hanoi: 4</code></td>
+</tr>
+<tr>
+<td><code>docker compose up -d --build</code></td>
+<td><code>Open rooms in Hanoi: 7</code></td>
+</tr>
+</tbody>
+</table>
+<p>Next he changes <code>CITY: Hanoi</code> to <code>CITY: Hoi An</code> in <code>compose.yaml</code>. After <code>restart</code> the page still says Hanoi. After <code>docker compose up -d</code> it says <code>Open rooms in Hoi An: 7</code>.</p>
+<p>Last, he adds a bind mount to the service:</p>
+<pre><code class="language-yaml">    volumes:
+      - ./web:/app:ro
+</code></pre>
+<p>He runs <code>docker compose up -d</code> once. From now on, a change in <code>app.py</code> needs only <code>docker compose restart web</code>.</p>
+<h2><code>down</code> and your data</h2>
+<p><code>down</code> removes containers and the network. <strong>Named volumes stay</strong>, so the database is still there at the next <code>up</code>. <code>down -v</code> removes the named volumes of the stack too. The data is then gone for good.</p>
+<p>This has a side effect. The Postgres image reads <code>POSTGRES_PASSWORD</code> only when the data folder is empty. An was running a database with the password <code>first-word</code>, ran <code>down</code>, changed the file to <code>second-word</code> and ran <code>up -d</code>. The new password is refused, checked from a one-time container that connects over the network:</p>
+<pre><code class="language-bash">docker compose run --rm -e PGPASSWORD=second-word db psql -h db -U postgres -c 'select 1'
+</code></pre>
+<pre><code>psql: error: connection to server at &quot;db&quot; (192.168.164.2), port 5432 failed: FATAL:  password authentication failed for user &quot;postgres&quot;
+</code></pre>
+<p>The address differs on every computer. The log of <code>db</code> says why:</p>
+<pre><code>PostgreSQL Database directory appears to contain a database; Skipping initialization
+</code></pre>
+<p><code>first-word</code> still works. On a practice database you can run <code>down -v</code> and start again. On real data, change the password with SQL.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>Using <code>restart</code> after a change to code in an image or to <code>compose.yaml</code>.</li>
+<li>Forgetting <code>--build</code>. Plain <code>up -d</code> keeps the old image.</li>
+<li>Running <code>down -v</code> to &ldquo;clean up&rdquo; and losing the database.</li>
+<li>Changing <code>POSTGRES_PASSWORD</code> and expecting an old volume to follow.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>

@@ -1,0 +1,111 @@
+topic: stage7_health
+questions:
+  - id: stage7_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "`docker compose ps` shows the database as `Up 2 seconds (health: starting)`. What do you know?"
+    options:
+      a: "No check has passed yet"
+      b: "The database is ready for your loader"
+      c: "The check failed and Docker will restart it"
+      d: "The image is still being downloaded"
+    answer: a
+    explanation: |
+      `Up` only means the main process started. `starting` means the healthcheck has not passed yet, so do not expect the database to answer.
+    related_item: healthcheck_db
+
+  - id: stage7_02
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A service has `depends_on: [db]` and `db` has a healthcheck. When does it start?"
+    options:
+      a: "When `db` passes its healthcheck"
+      b: "After `db` has started, ready or not"
+      c: "When `db` has ended with code 0"
+      d: "After the interval of the healthcheck has passed"
+    answer: b
+    explanation: |
+      The short form means `service_started`. It orders the starts only. To wait for the check, use the long form with `condition: service_healthy`.
+    related_item: wait_for_db
+
+  - id: stage7_03
+    difficulty: medium
+    type: multiple_choice
+    prompt: "`load` fills a table and ends. `api` must start only if the load worked. Which condition goes under `api`?"
+    options:
+      a: "`service_started` on `load`"
+      b: "`service_healthy` on `load`"
+      c: "`service_completed_successfully` on `load`"
+      d: "`service_healthy` on `db`, the database service"
+    answer: c
+    explanation: |
+      `service_completed_successfully` waits for the job `load` to end with code 0. A job that ends cannot be waited for with `service_healthy`.
+    related_item: serve_results
+
+  - id: stage7_04
+    difficulty: medium
+    type: multiple_choice
+    prompt: "Why does a Postgres healthcheck call `pg_isready` with `-h 127.0.0.1`?"
+    options:
+      a: "It makes the check send the password"
+      b: "Without it, the check is run on your computer"
+      c: "It opens port 5432 to your computer"
+      d: "The temporary server has no network port"
+    answer: d
+    explanation: |
+      On first start a temporary server listens only on a socket file. Without `-h`, `pg_isready` asks that socket and can say yes too early. With `-h 127.0.0.1` it says no until the real server listens.
+    related_item: healthcheck_db
+
+  - id: stage7_05
+    difficulty: medium
+    type: true_false
+    prompt: "A container with `restart: unless-stopped` becomes unhealthy while its main process keeps running. Docker restarts it."
+    options:
+      a: "True"
+      b: "False"
+    answer: b
+    explanation: |
+      A healthcheck only reports. The restart setting acts when the main process ends.
+    related_item: healthcheck_db
+
+  - id: stage7_06
+    difficulty: medium
+    type: multiple_choice
+    prompt: "You edit a file that the Dockerfile copies into the image. Then you run `docker compose restart`. What runs?"
+    options:
+      a: "A new image with the new file"
+      b: "The same container with the old file"
+      c: "A new container from a new image"
+      d: "Nothing, because `restart` stops the service"
+    answer: b
+    explanation: |
+      `restart` starts the same container again. To get the new file, run `docker compose up -d --build`.
+    related_item: rebuild_service
+
+  - id: stage7_07
+    difficulty: easy
+    type: multiple_choice
+    prompt: "You run `docker compose down`, then `docker compose up -d`. The database has a named volume. What happens to its tables?"
+    options:
+      a: "They are still there"
+      b: "They are gone, as the container was removed"
+      c: "They are gone, as the network was removed"
+      d: "They are loaded again from the image"
+    answer: a
+    explanation: |
+      `down` removes containers and the network. It keeps named volumes. `down -v` would remove them.
+    related_item: operate_a_stack
+
+  - id: stage7_08
+    difficulty: medium
+    type: multiple_choice
+    prompt: "You change `POSTGRES_PASSWORD` in `compose.yaml` and run `up -d`. The volume already holds a database. Why is the new password refused?"
+    options:
+      a: "Compose ignores a changed value until you run `down` first"
+      b: "The new password needs `--build`"
+      c: "The variable is read only for an empty data folder"
+      d: "`down -v` was run by `up`"
+    answer: c
+    explanation: |
+      The image sets the password only when it creates the database. An old volume keeps the old password.
+    related_item: operate_a_stack
