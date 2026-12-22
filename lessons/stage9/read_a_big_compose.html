@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Read a big compose file</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Read a big compose file</h1>
+<p>Tuan sends An the compose file of a new tool. It has many services and strange symbols. You do not need to start it to understand it.</p>
+<h2>Start with the services</h2>
+<p>Read the names under <code>services:</code> first. Then ask four questions about each one:</p>
+<ul>
+<li>Which <code>image</code>?</li>
+<li>Which <code>command</code>?</li>
+<li>Which <code>ports</code>?</li>
+<li>What does it wait for, under <code>depends_on</code>?</li>
+</ul>
+<h2>One file to read</h2>
+<p>This is <code>reports.yaml</code>, a small file in the style of the big ones:</p>
+<pre><code class="language-yaml">name: dlearn-reports
+
+x-job: &amp;job
+  image: ${REPORT_IMAGE:-alpine:3.25.1}
+  environment: &amp;job-env
+    REPORT_CITY: Hanoi
+    REPORT_FORMAT: csv
+  volumes:
+    - ./queries:/queries:ro
+
+services:
+  prepare:
+    &lt;&lt;: *job
+    command: [&quot;echo&quot;, &quot;prepare&quot;]
+
+  report:
+    &lt;&lt;: *job
+    image: python:3.13.18-slim-bookworm
+    command: [&quot;python&quot;, &quot;-m&quot;, &quot;http.server&quot;, &quot;8000&quot;]
+    environment:
+      &lt;&lt;: *job-env
+      REPORT_CITY: Da Lat
+    ports:
+      - &quot;127.0.0.1:${REPORT_PORT:-18091}:8000&quot;
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
+
+  shell:
+    &lt;&lt;: *job
+    command: [&quot;echo&quot;, &quot;shell&quot;]
+    profiles: [&quot;tools&quot;]
+</code></pre>
+<h2>Shared settings</h2>
+<p><code>x-job: &amp;job</code> is a block of settings with the name <code>job</code>. Compose does not run keys that start with <code>x-</code>. <code>&lt;&lt;: *job</code> pastes the block into a service.</p>
+<ul>
+<li>A key written in the service wins over a pasted one. <code>report</code> uses the Python image.</li>
+<li>A list or a nested block is replaced as a whole, not merged. That is why the file names the inner block <code>&amp;job-env</code> and pastes it again under <code>environment</code>.</li>
+</ul>
+<h2>Variables with defaults</h2>
+<p><code>${REPORT_PORT:-18091}</code> means: use <code>REPORT_PORT</code> if it is set and not empty, else 18091. These are the settings you may change. Search a new file for <code>${</code> to find them.</p>
+<h2>Jobs that run once</h2>
+<p><code>prepare</code> does its work and ends. <code>report</code> waits for it with <code>service_completed_successfully</code>, so it starts only after exit code 0. Big tools use this for an <code>init</code> job that creates database tables. <code>service_healthy</code> is different: it waits for a service that keeps running.</p>
+<p><code>command:</code> replaces the image&rsquo;s <code>CMD</code>. <code>entrypoint:</code> replaces its <code>ENTRYPOINT</code>.</p>
+<h2>Profiles</h2>
+<p><code>shell</code> has <code>profiles: ["tools"]</code>, so a plain <code>docker compose up</code> does not start it. <code>docker compose --profile tools up</code> does. Naming the service, as in <code>docker compose up shell</code>, also starts it.</p>
+<h2>Let Compose do the work</h2>
+<p><code>docker compose config</code> prints the file with variables filled in and shared settings pasted. It starts nothing. <code>-f</code> picks the file. This is the <code>report</code> service in its output:</p>
+<pre><code>$ docker compose -f reports.yaml config
+...
+  report:
+    command:
+      - python
+      - -m
+      - http.server
+      - &quot;8000&quot;
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
+        required: true
+    environment:
+      REPORT_CITY: Da Lat
+      REPORT_FORMAT: csv
+    image: python:3.13.18-slim-bookworm
+    networks:
+      default: null
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 8000
+        published: &quot;18091&quot;
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /Users/an/learn_docker/queries
+        target: /queries
+        read_only: true
+        bind: {}
+...
+</code></pre>
+<ul>
+<li><code>published</code> is the port on your computer. <code>target</code> is the port in the container.</li>
+<li><code>:ro</code> became <code>read_only: true</code>.</li>
+<li><code>shell</code> is not in the output, because its profile is off.</li>
+</ul>
+<p>Without the line <code>&lt;&lt;: *job-env</code>, the block of <code>report</code> shrinks to this. <code>REPORT_FORMAT</code> is lost:</p>
+<pre><code>    environment:
+      REPORT_CITY: Da Lat
+</code></pre>
+<p>Two shorter questions have their own flags:</p>
+<pre><code>$ docker compose -f reports.yaml config --services
+prepare
+report
+$ docker compose -f reports.yaml config --images
+alpine:3.25.1
+python:3.13.18-slim-bookworm
+</code></pre>
+<p>The order of the lines can differ.</p>
+<p><img alt="The stack from the exercise as boxes. The metadata database is at the bottom. init waits until it is healthy. scheduler waits until init has completed. worker and web wait until the database is healthy. monitor is dashed because of its profile." src="../../images/stage9/read_a_big_compose/01_who_waits.png" /></p>
+<h2>What to take to the tool courses</h2>
+<p>Tools such as Airflow and Spark come with files like this.</p>
+<ul>
+<li>Check which ports are in use before you start.</li>
+<li>Give Docker enough memory. On Mac, Docker runs in a small virtual machine with its own limit.</li>
+<li>When something fails, run <code>docker compose ps -a</code> and <code>docker compose logs</code> first.</li>
+<li>Know whether you want <code>down</code> or <code>down -v</code>.</li>
+</ul>
+<p>Next in the hub: the tool courses, then the capstone.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>Reading the file top to bottom before you know the service names.</li>
+<li>Expecting an override of <code>environment</code> to add to the shared block. It replaces it.</li>
+<li>Thinking <code>${NAME:-default}</code> is a fixed value. A variable in your shell or <code>.env</code> changes it.</li>
+<li>Looking for a service in <code>config</code> while its profile is off.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>

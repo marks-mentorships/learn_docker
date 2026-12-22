@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Disk space and safe cleanup</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Disk space and safe cleanup</h1>
+<p>An&rsquo;s laptop says the disk is almost full. Docker keeps a lot, and some of it belongs to other projects. This page shows how to remove what is yours and nothing else.</p>
+<h2>See what Docker keeps</h2>
+<pre><code>$ docker system df
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          6         3         1.9GB     820MB (43%)
+Containers      5         1         48MB      48MB (100%)
+Local Volumes   3         1         210MB     140MB (66%)
+Build Cache     24        0         1.1GB     1.1GB
+</code></pre>
+<p>These are example totals. Yours differ.</p>
+<ul>
+<li><code>TOTAL</code> counts the objects. <code>ACTIVE</code> counts those in use.</li>
+<li><code>RECLAIMABLE</code> is the space you could get back. For volumes, getting it back means deleting data.</li>
+<li>The totals cover every project on your computer.</li>
+</ul>
+<h2>What piles up</h2>
+<ul>
+<li><strong>Stopped containers.</strong> Each keeps its layer and its logs until you remove it.</li>
+<li><strong>Old images with no name.</strong> You build the same tag again, and the old image loses its name. An image with no name is called <strong>dangling</strong> and shows as <code>&lt;none&gt;</code>. <code>docker images --filter dangling=true</code> lists them. Some setups, like the one used to test this page, remove the old image at once.</li>
+<li><strong>Build cache.</strong> Saved build steps that make the next build fast.</li>
+<li><strong>Volumes nobody uses.</strong> They stay after their containers are gone.</li>
+</ul>
+<p><img alt="A disk with four shelves: images, containers, volumes and build cache. The volumes shelf has a lock and the words your data. Each shelf shows a command that removes one thing and a prune command that removes all unused things." src="../../images/stage9/disk_and_prune/01_four_shelves.png" /></p>
+<h2>Remove by name first</h2>
+<table>
+<thead>
+<tr>
+<th>You want to remove</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a container</td>
+<td><code>docker rm NAME</code></td>
+</tr>
+<tr>
+<td>an image</td>
+<td><code>docker rmi NAME:TAG</code></td>
+</tr>
+<tr>
+<td>a volume, with its data</td>
+<td><code>docker volume rm NAME</code></td>
+</tr>
+<tr>
+<td>a whole stack</td>
+<td><code>docker compose down</code></td>
+</tr>
+</tbody>
+</table>
+<p>A name removes exactly one thing that you chose.</p>
+<h2>Prune takes from every project</h2>
+<p>A <code>prune</code> command removes everything of one kind that is not in use, <strong>in every project on this computer</strong>. It does not know which project you are working on.</p>
+<ul>
+<li><code>docker container prune</code> takes all stopped containers.</li>
+<li><code>docker system prune -a</code> takes stopped containers, unused networks, build cache and every image without a container.</li>
+<li><code>docker volume prune</code> takes unused volumes that have no name of their own. With <code>-a</code> it also takes named volumes, and that is data.</li>
+</ul>
+<p>Do not run these on a shared computer to fix your own mess.</p>
+<h2>Look first, with the same filter</h2>
+<p>A <strong>label</strong> is a <code>key=value</code> note on an object. You add it with <code>--label key=value</code>, or with <code>LABEL</code> in a Dockerfile. A filter can select by label.</p>
+<p>Here two containers belong to the finance team and one to the ops team. List before you delete:</p>
+<pre><code>$ docker ps -a --filter label=dlearn.team=finance --format '{{.Names}}'
+dlearn-report-2
+dlearn-report-1
+</code></pre>
+<p>The list is what you expect, so use the same filter inside <code>docker rm</code>. The <code>-q</code> flag prints only ids:</p>
+<pre><code>$ docker rm $(docker ps -aq --filter label=dlearn.team=finance)
+</code></pre>
+<p>It prints the id of each removed container. A filter with only the key, <code>label=dlearn.team</code>, matches every value:</p>
+<pre><code>$ docker ps -a --filter label=dlearn.team --format '{{.Names}}'
+dlearn-ops-1
+dlearn-report-2
+dlearn-report-1
+</code></pre>
+<h2>A whole stack</h2>
+<p><code>docker compose ls</code> lists the running projects. Add <code>-a</code> to see stopped ones too. The flag <code>-p PROJECT</code> picks one, so you can run it from any folder.</p>
+<pre><code>$ docker compose -p dlearn-demo down
+ Container dlearn-demo-db-1 Stopping
+ Container dlearn-demo-db-1 Stopped
+ Container dlearn-demo-db-1 Removing
+ Container dlearn-demo-db-1 Removed
+ Network dlearn-demo_default Removing
+ Network dlearn-demo_default Removed
+$ docker volume ls --filter name=dlearn-demo
+DRIVER    VOLUME NAME
+local     dlearn-demo_pgdata
+</code></pre>
+<p><code>down</code> removed the container and the network. The named volume stayed. <code>down -v</code> removes the volumes too:</p>
+<pre><code>$ docker compose -p dlearn-demo down -v
+ Volume dlearn-demo_pgdata Removing
+ Volume dlearn-demo_pgdata Removed
+</code></pre>
+<h2>Build cache and this course</h2>
+<p><code>docker builder prune</code> clears the build cache. You lose no data. The next build is slower, in this project and in the others.</p>
+<p>To remove everything this course made, and keep your progress:</p>
+<pre><code>docker-learn cleanup
+</code></pre>
+<p>It removes the containers, networks, volumes and images whose names start with <code>dlearn-</code>. The downloaded base images stay.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>Running a <code>prune</code> to free space, and losing another project&rsquo;s stopped containers or data.</li>
+<li>Adding <code>-v</code> to <code>down</code> out of habit. The database is gone.</li>
+<li>Filtering on the label key when you meant one value.</li>
+<li>Running <code>docker rm $(...)</code> before you looked at what the inner command lists.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>

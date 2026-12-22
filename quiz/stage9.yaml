@@ -1,0 +1,113 @@
+topic: stage9
+questions:
+  - id: stage9_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "`docker system df` shows `RECLAIMABLE` 140MB for Local Volumes. What would getting that space back mean?"
+    options:
+      a: "Deleting data in volumes"
+      b: "Compressing the volumes, with all files kept"
+      c: "Moving the volumes into the build cache"
+      d: "Restarting the containers that use them"
+    answer: a
+    explanation: |
+      Space in a volume comes back only when the volume is deleted, and its files go with it.
+    related_item: disk_and_prune
+
+  - id: stage9_02
+    difficulty: medium
+    type: multiple_choice
+    prompt: "What is a dangling image?"
+    options:
+      a: "An image that no container has used this week"
+      b: "An image with no name, shown as `<none>`"
+      c: "An image whose download stopped halfway"
+      d: "An image with the tag `latest`"
+    answer: b
+    explanation: |
+      It often appears when you build the same tag again and the old image loses its name.
+    related_item: disk_and_prune
+
+  - id: stage9_03
+    difficulty: hard
+    type: multiple_choice
+    prompt: "A stopped project keeps its database in a named volume, and its containers are removed. Which command deletes that data?"
+    options:
+      a: "`docker container prune`"
+      b: "`docker builder prune`"
+      c: "`docker volume prune -a`"
+      d: "`docker system prune -a -f`"
+    answer: c
+    explanation: |
+      `-a` on `volume prune` includes named volumes. `system prune -a` removes images, not volumes, unless you also ask for volumes, and even then only unnamed ones.
+    related_item: disk_and_prune
+
+  - id: stage9_04
+    difficulty: medium
+    type: multiple_choice
+    prompt: "An wants to remove the containers that match a filter. What should she do first?"
+    options:
+      a: "Run a prune and read what it removed"
+      b: "Stop Docker and start it again"
+      c: "Run `docker system df` and compare the totals"
+      d: "List them with `docker ps -a` and that filter"
+    answer: d
+    explanation: |
+      The list shows exactly what the same filter will hand to `docker rm`.
+    related_item: remove_by_label
+
+  - id: stage9_05
+    difficulty: medium
+    type: multiple_choice
+    prompt: "Containers have the label `team=finance` or `team=ops`. What does `docker ps -a --filter label=team` list?"
+    options:
+      a: "Both groups"
+      b: "Only the finance containers"
+      c: "Only containers with an empty value"
+      d: "Nothing, because a value is needed"
+    answer: a
+    explanation: |
+      A filter on the key alone matches every value. Use `label=team=finance` for one group.
+    related_item: remove_by_label
+
+  - id: stage9_06
+    difficulty: easy
+    type: multiple_choice
+    prompt: "You run `docker compose -p dlearn-shop down`. What is left?"
+    options:
+      a: "The containers, stopped"
+      b: "The named volumes"
+      c: "The project's network"
+      d: "Nothing from the project"
+    answer: b
+    explanation: |
+      `down` removes containers and the network. Only `down -v` also removes the volumes.
+    related_item: down_or_down_v
+
+  - id: stage9_07
+    difficulty: hard
+    type: multiple_choice
+    prompt: "A service has `<<: *common` and its own `environment:` with one variable. The `common` block has two other variables under `environment`. What does the service get?"
+    options:
+      a: "All three variables"
+      b: "Only the two shared variables"
+      c: "Only its own variable"
+      d: "An error about a repeated key"
+    answer: c
+    explanation: |
+      A nested block written in the service replaces the pasted one as a whole. To keep both, paste the inner block with its own anchor.
+    related_item: read_a_big_compose
+
+  - id: stage9_08
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A service has `profiles: [\"debug\"]`. You run `docker compose up` with no other words. What happens to it?"
+    options:
+      a: "It starts after all the others"
+      b: "It starts and then stops at once"
+      c: "Compose asks you whether to start it"
+      d: "It is not started"
+    answer: d
+    explanation: |
+      Turn the profile on with `--profile debug`, or name the service in the command.
+    related_item: read_a_stack
