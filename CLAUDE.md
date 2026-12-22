@@ -84,7 +84,7 @@ SPEC.md, section 5, lists the step types. `verifier/docker.py` has the code.
 - Every step has a `message` that says the fix, or where to look, in one or two sentences.
 - An exercise must fail on its untouched scaffold, also when the solution ran just before.
 - Exercises do not depend on each other. Learners can skip.
-- Files that an exercise makes go in `clean_files` and in `.gitignore`.
+- Files that an exercise makes go in `clean_files` and in `.gitignore`. Exception: a file that a container writes through a bind mount stays out of `clean_files` (SPEC.md, section 5, says why).
 - `setup.sh` must run on macOS bash 3.2 and on Ubuntu, and must work when it runs a second time. Do not use `sed -i`, `date -d`, `mapfile` or `readlink -f`.
 - Put paths in quotes: `"$PWD/data"`. A learner's path may have spaces.
 - A container that writes into a bind mount gets `--user "$(id -u):$(id -g)"`. Without it, Linux and WSL learners get files that belong to root.
