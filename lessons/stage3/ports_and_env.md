@@ -14,6 +14,8 @@ To **publish** a port is to connect a port on your computer to a port in the con
 $ docker run -d --name dlearn-demo -p 127.0.0.1:18089:8000 python:3.13.18-slim-bookworm python -m http.server 8000
 ```
 
+With `-d`, Docker prints the new container's long id. The examples on this page leave it out.
+
 Read `127.0.0.1:18089:8000` from left to right:
 
 - `127.0.0.1`: the address on your computer that accepts connections

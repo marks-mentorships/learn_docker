@@ -45,7 +45,7 @@ $ docker volume rm dlearn-notes
 dlearn-notes
 </code></pre>
 <p>Two containers, one volume. The second reads what the first wrote. <code>docker volume rm</code> deletes the volume and its data.</p>
-<p>You can skip <code>docker volume create</code>: <code>docker run</code> makes a missing volume by itself. <code>docker rm -v</code> removes a container and its unnamed volumes. A named volume stays.</p>
+<p>You can skip <code>docker volume create</code>: <code>docker run</code> makes a missing volume by itself. Some images also make an <strong>unnamed volume</strong>, with a long random name, when you give none. <code>docker rm -v</code> removes a container and its unnamed volumes. A named volume stays.</p>
 <h2>The left side decides</h2>
 <ul>
 <li>A path, such as <code>/Users/an/data</code> or <code>./data</code>, is a bind mount.</li>
@@ -58,6 +58,7 @@ docker: Error response from daemon: invalid mount config for type &quot;bind&quo
 <p>On WSL the path starts with <code>/home/an</code>.</p>
 <h2>Postgres and its folder</h2>
 <p>Postgres 17, the version in this course, keeps its data in <code>/var/lib/postgresql/data</code>. Images from version 18 on expect the volume at <code>/var/lib/postgresql</code>. When you change the major version, read the image&rsquo;s page first.</p>
+<p>If you give no volume, the postgres image makes an unnamed one. A new container gets a new one, so it does not see the old data. To keep the data, give the volume a name.</p>
 <h2>Who owns the files</h2>
 <p>Many images run as <strong>root</strong>, the administrator user:</p>
 <pre><code>$ docker run --rm alpine:3.25.1 id
@@ -74,7 +75,7 @@ uid=501 gid=20(dialout) groups=20(dialout)
 <ul>
 <li>Writing <code>-v data:/data</code> and expecting your folder <code>data</code>. Write <code>"$PWD/data:/data"</code>.</li>
 <li>Forgetting the quotes around a path with <code>$PWD</code>.</li>
-<li>Keeping database files only in the container&rsquo;s own layer.</li>
+<li>Starting Postgres without a named volume. The next container starts empty.</li>
 <li>Mounting a Postgres 17 volume at the wrong folder. The data then goes elsewhere.</li>
 <li>Typing your user number by hand. It differs on other computers.</li>
 </ul>

@@ -48,7 +48,7 @@ dlearn-notes
 
 Two containers, one volume. The second reads what the first wrote. `docker volume rm` deletes the volume and its data.
 
-You can skip `docker volume create`: `docker run` makes a missing volume by itself. `docker rm -v` removes a container and its unnamed volumes. A named volume stays.
+You can skip `docker volume create`: `docker run` makes a missing volume by itself. Some images also make an **unnamed volume**, with a long random name, when you give none. `docker rm -v` removes a container and its unnamed volumes. A named volume stays.
 
 ## The left side decides
 
@@ -67,6 +67,8 @@ On WSL the path starts with `/home/an`.
 ## Postgres and its folder
 
 Postgres 17, the version in this course, keeps its data in `/var/lib/postgresql/data`. Images from version 18 on expect the volume at `/var/lib/postgresql`. When you change the major version, read the image's page first.
+
+If you give no volume, the postgres image makes an unnamed one. A new container gets a new one, so it does not see the old data. To keep the data, give the volume a name.
 
 ## Who owns the files
 
@@ -94,7 +96,7 @@ uid=501 gid=20(dialout) groups=20(dialout)
 
 - Writing `-v data:/data` and expecting your folder `data`. Write `"$PWD/data:/data"`.
 - Forgetting the quotes around a path with `$PWD`.
-- Keeping database files only in the container's own layer.
+- Starting Postgres without a named volume. The next container starts empty.
 - Mounting a Postgres 17 volume at the wrong folder. The data then goes elsewhere.
 - Typing your user number by hand. It differs on other computers.
 

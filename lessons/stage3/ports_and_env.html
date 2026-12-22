@@ -19,6 +19,7 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8p
 <p>To <strong>publish</strong> a port is to connect a port on your computer to a port in the container. The flag is <code>-p</code>. Here a small Python web server listens on port 8000:</p>
 <pre><code>$ docker run -d --name dlearn-demo -p 127.0.0.1:18089:8000 python:3.13.18-slim-bookworm python -m http.server 8000
 </code></pre>
+<p>With <code>-d</code>, Docker prints the new container&rsquo;s long id. The examples on this page leave it out.</p>
 <p>Read <code>127.0.0.1:18089:8000</code> from left to right:</p>
 <ul>
 <li><code>127.0.0.1</code>: the address on your computer that accepts connections</li>
