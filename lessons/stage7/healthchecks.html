@@ -99,20 +99,31 @@ dlearn-hello-hello-1    alpine:3.25.1         &quot;wget -q -O /dev/nul…&quot;
 dlearn-hello-report-1   alpine:3.25.1         &quot;echo web answered&quot;      report    9 seconds ago   Exited (0) 2 seconds ago   
 dlearn-hello-web-1      nginx:1.30.9-alpine   &quot;/docker-entrypoint.…&quot;   web       9 seconds ago   Up 8 seconds (healthy)     80/tcp
 </code></pre>
-<p>Run <code>docker compose ps</code> right after <code>web</code> starts, and the status is <code>Up Less than a second (health: starting)</code>. Times differ on every computer.</p>
+<p>To watch <code>web</code> change state, remove the example and start only <code>web</code>. Then run <code>ps</code> at once, and again about 8 seconds later:</p>
+<pre><code class="language-bash">docker compose down
+docker compose up -d web
+docker compose ps
+</code></pre>
+<pre><code>NAME                 IMAGE                 COMMAND                  SERVICE   CREATED                  STATUS                                     PORTS
+dlearn-hello-web-1   nginx:1.30.9-alpine   &quot;/docker-entrypoint.…&quot;   web       Less than a second ago   Up Less than a second (health: starting)   80/tcp
+</code></pre>
+<pre><code>NAME                 IMAGE                 COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+dlearn-hello-web-1   nginx:1.30.9-alpine   &quot;/docker-entrypoint.…&quot;   web       8 seconds ago   Up 7 seconds (healthy)   80/tcp
+</code></pre>
+<p>Times differ on every computer.</p>
 <p>To see what the checks returned:</p>
 <pre><code class="language-bash">docker inspect --format '{{json .State.Health}}' dlearn-hello-web-1
 </code></pre>
 <p><code>docker compose down</code> removes the example.</p>
 <h2>Unhealthy does not mean restarted</h2>
-<p>A healthcheck only reports. Docker does not restart an unhealthy container. <code>restart: unless-stopped</code> acts when the main process ends, not when a check fails. With a wrong URL in the test above and that restart setting, the container stays <code>Up 12 seconds (unhealthy)</code> with 0 restarts.</p>
+<p>A healthcheck only reports. Docker does not restart an unhealthy container. <code>restart: unless-stopped</code> acts when the main process ends, not when a check fails. With a wrong URL in the test above and that restart setting, the container shows <code>Up 20 seconds (unhealthy)</code> after 20 seconds, with 0 restarts.</p>
 <p>A service that waits for it does not start:</p>
 <pre><code>dependency failed to start: container dlearn-hello-web-1 is unhealthy
 </code></pre>
 <h2>Common mistakes</h2>
 <ul>
 <li>Using <code>depends_on: [db]</code> and expecting it to wait until the database is ready.</li>
-<li>Writing a <code>condition</code> when the other service has no healthcheck. <code>service_healthy</code> needs one.</li>
+<li>Using <code>service_healthy</code> when the other service has no healthcheck.</li>
 <li>Putting the condition under the wrong service name. It goes under the service you wait <strong>for</strong>, inside the service that waits.</li>
 <li>Calling <code>pg_isready</code> without <code>-h 127.0.0.1</code>.</li>
 <li>Reading <code>docker compose ps</code> without <code>-a</code> and missing a job that has ended.</li>

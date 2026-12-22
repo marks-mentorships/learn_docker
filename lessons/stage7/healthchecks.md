@@ -90,7 +90,25 @@ dlearn-hello-report-1   alpine:3.25.1         "echo web answered"      report   
 dlearn-hello-web-1      nginx:1.30.9-alpine   "/docker-entrypoint.…"   web       9 seconds ago   Up 8 seconds (healthy)     80/tcp
 ```
 
-Run `docker compose ps` right after `web` starts, and the status is `Up Less than a second (health: starting)`. Times differ on every computer.
+To watch `web` change state, remove the example and start only `web`. Then run `ps` at once, and again about 8 seconds later:
+
+```bash
+docker compose down
+docker compose up -d web
+docker compose ps
+```
+
+```
+NAME                 IMAGE                 COMMAND                  SERVICE   CREATED                  STATUS                                     PORTS
+dlearn-hello-web-1   nginx:1.30.9-alpine   "/docker-entrypoint.…"   web       Less than a second ago   Up Less than a second (health: starting)   80/tcp
+```
+
+```
+NAME                 IMAGE                 COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+dlearn-hello-web-1   nginx:1.30.9-alpine   "/docker-entrypoint.…"   web       8 seconds ago   Up 7 seconds (healthy)   80/tcp
+```
+
+Times differ on every computer.
 
 To see what the checks returned:
 
@@ -102,7 +120,7 @@ docker inspect --format '{{json .State.Health}}' dlearn-hello-web-1
 
 ## Unhealthy does not mean restarted
 
-A healthcheck only reports. Docker does not restart an unhealthy container. `restart: unless-stopped` acts when the main process ends, not when a check fails. With a wrong URL in the test above and that restart setting, the container stays `Up 12 seconds (unhealthy)` with 0 restarts.
+A healthcheck only reports. Docker does not restart an unhealthy container. `restart: unless-stopped` acts when the main process ends, not when a check fails. With a wrong URL in the test above and that restart setting, the container shows `Up 20 seconds (unhealthy)` after 20 seconds, with 0 restarts.
 
 A service that waits for it does not start:
 
@@ -113,7 +131,7 @@ dependency failed to start: container dlearn-hello-web-1 is unhealthy
 ## Common mistakes
 
 - Using `depends_on: [db]` and expecting it to wait until the database is ready.
-- Writing a `condition` when the other service has no healthcheck. `service_healthy` needs one.
+- Using `service_healthy` when the other service has no healthcheck.
 - Putting the condition under the wrong service name. It goes under the service you wait **for**, inside the service that waits.
 - Calling `pg_isready` without `-h 127.0.0.1`.
 - Reading `docker compose ps` without `-a` and missing a job that has ended.
