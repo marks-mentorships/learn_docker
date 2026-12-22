@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Layers and the build cache</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Layers and the build cache</h1>
+<p>An changes one line in <code>report.py</code> and builds again. Some builds take seconds. Others install every package again. The order of the Dockerfile decides which.</p>
+<h2>An image is a stack of layers</h2>
+<p>A <strong>layer</strong> is the set of files that one step of a build adds or changes. <code>RUN</code> and <code>COPY</code> add layers. <code>docker history</code> lists them, newest first. Here is an image built from <code>report.py</code> and <code>bookings.csv</code>, as in Stage 4:</p>
+<pre><code class="language-bash">docker history dlearn-cache
+</code></pre>
+<pre><code class="language-text">IMAGE          CREATED         CREATED BY                                      SIZE
+83e3983f13d5   2 seconds ago   CMD [&quot;python&quot; &quot;report.py&quot;]                      0B
+&lt;missing&gt;      2 seconds ago   COPY report.py bookings.csv ./ # buildkit       16.4kB
+&lt;missing&gt;      2 hours ago     WORKDIR /app                                    0B
+&lt;missing&gt;      3 days ago      CMD [&quot;python3&quot;]                                 0B
+</code></pre>
+<p>The list goes on with the layers of the base image: <code>FROM</code> brings all of them. The output is cut here, and so is the last column. Ids, times and sizes differ on your computer. <code>&lt;missing&gt;</code> is normal. <code>CMD</code> only sets something, so it shows <code>0B</code>.</p>
+<h2>Docker reuses layers</h2>
+<p>The <strong>build cache</strong> holds layers from earlier builds. Docker reuses a layer when the instruction and its input files are the same as before. The build output then says <code>CACHED</code>.</p>
+<p>An builds this Dockerfile three times:</p>
+<pre><code class="language-dockerfile">FROM python:3.13.18-slim-bookworm
+WORKDIR /app
+COPY report.py bookings.csv ./
+CMD [&quot;python&quot;, &quot;report.py&quot;]
+</code></pre>
+<pre><code class="language-bash">docker build -t dlearn-cache .
+</code></pre>
+<p>These are the step lines of each build. The other lines are left out.</p>
+<p>First build, with an empty cache for these files:</p>
+<pre><code class="language-text"> =&gt; [1/3] FROM docker.io/library/python:3.13.18-slim-bookworm@sha256:e7eb637a371cde6969075753
+ =&gt; [2/3] WORKDIR /app
+ =&gt; [3/3] COPY report.py bookings.csv ./
+</code></pre>
+<p>Second build, nothing changed:</p>
+<pre><code class="language-text"> =&gt; [1/3] FROM docker.io/library/python:3.13.18-slim-bookworm@sha256:e7eb637a371cde6969075753
+ =&gt; CACHED [2/3] WORKDIR /app
+ =&gt; CACHED [3/3] COPY report.py bookings.csv ./
+</code></pre>
+<p>The <code>FROM</code> line never says <code>CACHED</code> here. Docker does not download the base again.</p>
+<p>Third build, after a new comment in <code>report.py</code>:</p>
+<pre><code class="language-text"> =&gt; [1/3] FROM docker.io/library/python:3.13.18-slim-bookworm@sha256:e7eb637a371cde6969075753
+ =&gt; CACHED [2/3] WORKDIR /app
+ =&gt; [3/3] COPY report.py bookings.csv ./
+</code></pre>
+<p>Docker compares the contents of the files, not their dates. If you undo an edit, the old layer can be used again.</p>
+<h2>One change rebuilds everything below it</h2>
+<p>After the first step that changed, Docker builds every step below it again. It does this even when those instructions are the same.</p>
+<p>So order the Dockerfile by how often things change:</p>
+<ol>
+<li>The base image. It almost never changes.</li>
+<li>The list of packages, then the step that installs them. They change sometimes.</li>
+<li>Your code and data. They change every day.</li>
+</ol>
+<p>To follow this order, use two <code>COPY</code> lines. The first copies only what the install step reads. The second comes after the install.</p>
+<p><img alt="Two stacks of build steps after an edit to report.py. When the code is copied before pip install, the copy and pip are built again. When the package list is copied first, only the last copy is built again." src="../../images/stage5/layers_and_cache/01_order.png" /></p>
+<h2>Keep files out with .dockerignore</h2>
+<p><code>docker build .</code> sends the folder to Docker as the build context. <code>COPY . .</code> then copies all of it: <code>.env</code>, <code>.git</code>, <code>.venv</code> and every export.</p>
+<p>A file named <code>.dockerignore</code>, next to the Dockerfile, lists what to leave out:</p>
+<pre><code class="language-text"># one pattern per line, comments start with #
+.env
+.git
+*.log
+exports
+</code></pre>
+<ul>
+<li>A name matches in the top folder of the build context only. <code>exports</code> also leaves out everything inside that folder.</li>
+<li>Write <code>**/exports</code> to match a folder with that name at any depth. This differs from <code>.gitignore</code>.</li>
+<li>You may list <code>Dockerfile</code> itself. The build still works.</li>
+</ul>
+<p>A secret that reaches a layer stays there. A later <code>RUN rm</code> only hides the file. Anyone who has the image can still read the layer. So keep secrets out of the context.</p>
+<h2>Build without the cache</h2>
+<p>Sometimes you want every step to run again, for example to get newer system packages:</p>
+<pre><code class="language-bash">docker build --no-cache -t dlearn-cache .
+</code></pre>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Copying all the code before installing packages.</strong> Every code edit then installs them again.</li>
+<li><strong>Thinking <code>rm</code> removes a secret.</strong> The earlier layer still holds it.</li>
+<li><strong>Ignoring a file that the program needs.</strong> The build works, but the container fails.</li>
+<li><strong>Expecting <code>raw</code> to match <code>data/raw</code>.</strong> Write <code>**/raw</code> for that.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>

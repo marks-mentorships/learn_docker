@@ -1,0 +1,113 @@
+topic: stage5
+questions:
+  - id: stage5_01
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A Dockerfile has `FROM`, then step A, step B and step C. You change only a file that step B copies. What is built again?"
+    options:
+      a: "Step B and step C"
+      b: "Only step B, because C did not change"
+      c: "Step A, step B and step C"
+      d: "Nothing, because the text is the same"
+    answer: a
+    explanation: |
+      Docker reuses layers only up to the first change. Step B has new input, so it and every step below it are built again.
+    related_item: layers_and_cache
+
+  - id: stage5_02
+    difficulty: medium
+    type: multiple_choice
+    prompt: "You edit your Python code every day. Where should `RUN pip install` go so that builds stay fast?"
+    options:
+      a: "After the line that copies all your code"
+      b: "After the package list, before your code"
+      c: "In the `CMD` line, so it runs at start"
+      d: "Before the line that copies the package list"
+    answer: b
+    explanation: |
+      Option b works because a code edit is below the pip step, so that layer stays cached. pip cannot read the list before it is copied.
+    related_item: cache_order
+
+  - id: stage5_03
+    difficulty: easy
+    type: multiple_choice
+    prompt: "A build prints `CACHED [3/4] RUN pip install ...`. What does it mean?"
+    options:
+      a: "pip ran and took packages from its own cache"
+      b: "The step failed and Docker skipped over it"
+      c: "Docker reused a layer from before"
+      d: "The packages will install when you run it"
+    answer: c
+    explanation: |
+      `CACHED` means the instruction and its inputs did not change, so Docker did not run the step again.
+    related_item: layers_and_cache
+
+  - id: stage5_04
+    difficulty: medium
+    type: multiple_choice
+    prompt: "Your Dockerfile has `COPY . .` and your folder has a `.env` file with a password. You list `.env` in `.dockerignore`. What happens?"
+    options:
+      a: "`.env` is copied but nobody can open it"
+      b: "`.env` is deleted from your folder"
+      c: "The build stops with a warning"
+      d: "`.env` is left out of the image"
+    answer: d
+    explanation: |
+      Ignored files are not part of the build context, so `COPY` cannot see them. The file stays on your computer.
+    related_item: dockerignore
+
+  - id: stage5_05
+    difficulty: medium
+    type: multiple_choice
+    prompt: "One step copies `db.secret` into the image. A later step runs `rm db.secret`. Can someone with the image still get the file?"
+    options:
+      a: "Yes, the earlier layer still holds it"
+      b: "No, `rm` removes it from every layer"
+      c: "No, Docker removes secrets by itself"
+      d: "Only while the build cache still exists"
+    answer: a
+    explanation: |
+      Each layer is kept as it was made. The later step only hides the file. The earlier layer ships with the image.
+    related_item: dockerignore
+
+  - id: stage5_06
+    difficulty: medium
+    type: multiple_choice
+    prompt: "You package a pandas script and want a small image that builds without trouble. Which base do you try first?"
+    options:
+      a: "The full `python` image, it is the smallest"
+      b: "The `-slim-bookworm` python image"
+      c: "The `-alpine` image, every wheel works there"
+      d: "`alpine:3.25.1`, then compile Python"
+    answer: b
+    explanation: |
+      Slim is much smaller than the full image and uses the same C library. Some packages have no ready-made wheel for Alpine and must be compiled.
+    related_item: smaller_images
+
+  - id: stage5_07
+    difficulty: easy
+    type: multiple_choice
+    prompt: "A Dockerfile has two `FROM` lines. Which stage becomes your image?"
+    options:
+      a: "The first stage, because it runs first"
+      b: "Both stages, stacked into one image"
+      c: "The last stage in the Dockerfile"
+      d: "The stage with the most `RUN` lines"
+    answer: c
+    explanation: |
+      Only the last stage becomes the image. Earlier stages are there to produce files that you copy from them.
+    related_item: smaller_images
+
+  - id: stage5_08
+    difficulty: medium
+    type: multiple_choice
+    prompt: "What does `COPY --from=build /app/summary.csv .` do?"
+    options:
+      a: "Copies `summary.csv` from your folder into `build`"
+      b: "Copies everything in `/app` from the first stage"
+      c: "Copies `summary.csv` from a container named `build`"
+      d: "Copies that one file from the stage named `build`"
+    answer: d
+    explanation: |
+      `--from=build` reads from the stage that `AS build` named. Only the path you give is copied.
+    related_item: multi_stage

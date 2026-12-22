@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Small images and multi-stage builds</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Small images and multi-stage builds</h1>
+<p>Tuan&rsquo;s server downloads An&rsquo;s image at every release. A big image makes that slow.</p>
+<h2>Why size matters</h2>
+<ul>
+<li>Every laptop and every server downloads the image.</li>
+<li>More programs in an image mean more security updates.</li>
+</ul>
+<h2>Choose a base</h2>
+<p>The same Python comes on different bases:</p>
+<table>
+<thead>
+<tr>
+<th>Tag ends with</th>
+<th>What it is</th>
+<th>When to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nothing, such as <code>python:3.13.18</code></td>
+<td>Debian with compilers and many tools. Much bigger.</td>
+<td>You need to compile and do not care about size.</td>
+</tr>
+<tr>
+<td><code>-slim-bookworm</code></td>
+<td>Debian 12 without the build tools. About 200 MB on disk here.</td>
+<td>Start here.</td>
+</tr>
+<tr>
+<td><code>-alpine</code></td>
+<td>Alpine Linux. Small, with another C library (musl).</td>
+<td>Only when you know your packages work on it.</td>
+</tr>
+</tbody>
+</table>
+<p>Some Python packages have no ready-made <strong>wheel</strong> (a prebuilt package) for Alpine. <code>pip</code> must then compile them, which is slow and can fail. For data work, start with slim. This course does not download the other two Python images.</p>
+<h2>A deleted file can still ship</h2>
+<p>An makes a 20 MB file in three ways, on <code>alpine:3.25.1</code>. <code>dd</code> writes a file of zeros here.</p>
+<p>Keep it:</p>
+<pre><code class="language-dockerfile">FROM alpine:3.25.1
+RUN dd if=/dev/zero of=/big.bin bs=1M count=20
+</code></pre>
+<p>Delete it in a second <code>RUN</code>:</p>
+<pre><code class="language-dockerfile">FROM alpine:3.25.1
+RUN dd if=/dev/zero of=/big.bin bs=1M count=20
+RUN rm /big.bin
+</code></pre>
+<p>Make and delete it in one <code>RUN</code>:</p>
+<pre><code class="language-dockerfile">FROM alpine:3.25.1
+RUN dd if=/dev/zero of=/big.bin bs=1M count=20 &amp;&amp; rm /big.bin
+</code></pre>
+<p><code>docker history</code> shows the layers on top of the base:</p>
+<pre><code class="language-text">keep it:         RUN /bin/sh -c dd if=/dev/zero of=/big.bin b…   21MB
+
+two RUN lines:   RUN /bin/sh -c rm /big.bin # buildkit           0B
+                 RUN /bin/sh -c dd if=/dev/zero of=/big.bin b…   21MB
+
+one RUN line:    RUN /bin/sh -c dd if=/dev/zero of=/big.bin b…   0B
+</code></pre>
+<p>The second <code>rm</code> hides the file, but the layer below still holds all 21 MB. Only the one-line version does not ship it. Sizes can differ a little on your computer.</p>
+<h2>Multi-stage builds</h2>
+<p>A <strong>multi-stage build</strong> has several <code>FROM</code> lines. Each one starts a new <strong>stage</strong> with an empty start: only the files of its base.</p>
+<pre><code class="language-dockerfile">FROM alpine:3.25.1 AS build
+WORKDIR /work
+RUN dd if=/dev/zero of=big.bin bs=1M count=20
+RUN wc -c big.bin &gt; size.txt
+
+FROM alpine:3.25.1
+WORKDIR /app
+COPY --from=build /work/size.txt .
+CMD [&quot;cat&quot;, &quot;size.txt&quot;]
+</code></pre>
+<ul>
+<li><code>AS build</code> gives the first stage a name.</li>
+<li><code>COPY --from=build /work/size.txt .</code> takes one file out of that stage. Use the full path.</li>
+<li>Only the last stage becomes your image. The other stages are not shipped.</li>
+<li><code>WORKDIR</code> from the first stage does not carry over. Set it again.</li>
+</ul>
+<pre><code class="language-bash">docker build -t dlearn-size .
+docker run --rm dlearn-size
+docker run --rm dlearn-size ls -A /app
+</code></pre>
+<pre><code class="language-text">20971520 big.bin
+size.txt
+</code></pre>
+<p>The first line is the output of the container. The second shows that <code>/app</code> holds one file. <code>big.bin</code> is not in the image.</p>
+<p>To run <code>ls</code> in an image that has an <code>ENTRYPOINT</code>, replace it: <code>docker run --rm --entrypoint ls IMAGE -lh /app</code>. This also works on an image without one. <code>-lh</code> shows file sizes.</p>
+<p><img alt="A greyed build stage holds raw.csv, two scripts and summary.csv. An arrow carries only summary.csv into the final stage, which is the image." src="../../images/stage5/smaller_images/01_two_stages.png" /></p>
+<p>Data people use this to compile a package, to keep a small extract of a big download, or to build a dbt docs site and serve it with nginx.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Deleting a big file in a later <code>RUN</code>.</strong> The image stays big.</li>
+<li><strong>Forgetting <code>--from=build</code>.</strong> <code>COPY</code> then reads from your folder, not from the first stage.</li>
+<li><strong>Putting <code>CMD</code> in the build stage.</strong> The final stage does not get it. Put it in the last stage.</li>
+<li><strong>Running a program in the final stage that only the build stage has.</strong> Each stage has its own files.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>
