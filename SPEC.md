@@ -161,7 +161,7 @@ Local image sizes from `docker images` (unpacked, on arm64): python 209 MB, post
 ## 7. Build order, and how to get the files out of this document
 
 1. Save the script below outside the repo, for example as `/tmp/unpack.py`, and run `python3 /tmp/unpack.py` in the repo root. It writes every file shown in sections 8 and 9 (exercises, solutions, `verifier/`, `cli/`, `tests/`, `data/`, `pyproject.toml`, `.gitignore`), copies the shared ones, and fills `originals/`. Do not retype them. It overwrites files that exist.
-2. `uv sync`, then `uv run pytest -q`. It must be green before you write a lesson. It needs Docker and about 6 minutes.
+2. `uv sync`, then `uv run pytest -q`. It must be green before you write a lesson. It needs Docker and 6 to 9 minutes.
 3. The page tools are not in this document. They are in the repo: `build_lessons.py`, from the template in [learn_engine](https://github.com/marks-mentorships/learn_engine), and `drawings/`, from [learn_snowflake](https://github.com/marks-mentorships/learn_snowflake). CLAUDE.md, "Building lessons and drawings", has the commands.
 4. Per stage: lessons (`lessons/stageN/<id>.md` and the built `.html`), hints (`hints/stageN/<id>.md`, from this file), the quiz (`quiz/stageN.yaml`) and the drawings.
 5. `uv run docker-learn lint` must report no errors.
@@ -217,7 +217,7 @@ for solution in Path("solutions").rglob("*"):
 - How this course works: open `run.sh`, `Dockerfile`, `compose.yaml` or `facts.txt`, follow the steps at the top, run it in a second terminal, press `v`. The check removes everything named `dlearn-`, runs your file from a clean start, and looks at what Docker has.
 - What this course leaves alone: containers, volumes and networks with any other name.
 
-**Draw.** Left, three laptops with different Python versions and one red cross. Right, the same three laptops, each with the same sealed box labelled `python 3.13 + report.py + packages`.
+**Draw.** Left, three laptops with different Python versions, and `report.py` that fails on some of them. Right, the same three laptops, each with the same sealed box labelled `python 3.13 + report.py + packages`.
 
 **Worked example.** `docker run --rm alpine:3.25.1 echo hello` in slow motion: image found or pulled, container created, `echo hello` runs, container removed.
 
@@ -238,7 +238,7 @@ for solution in Path("solutions").rglob("*"):
 
 **Draw.** Your terminal (docker client) with an arrow to the Docker server inside a Linux VM box, with two containers in it. On Linux the VM box is absent (dashed outline with a note).
 
-**Worked example.** `docker pull alpine:3.25.1`, then `docker run --name dlearn-demo alpine:3.25.1 echo hello`, then `docker rm dlearn-demo`. After that, the full output of `docker version --format '{{.Client.Version}} {{.Server.Version}} {{.Server.Os}}'`, then the same command with Docker stopped: "Cannot connect to the Docker daemon".
+**Worked example.** `docker pull alpine:3.25.1`, then `docker run --name dlearn-demo alpine:3.25.1 echo hello`, then `docker rm dlearn-demo`. After that, the full output of `docker version --format '{{.Client.Version}} {{.Server.Version}} {{.Server.Os}}'`, then what the same command prints when Docker is stopped. Engine 29.8.2 says `failed to connect to the docker API at unix:///...; check if the path is correct and if the daemon is running`. Older versions say "Cannot connect to the Docker daemon". Builders: never stop Docker to see this. Run `DOCKER_HOST=unix:///tmp/no-docker.sock docker version` instead. The path differs on every computer.
 
 #### `docker_ready` (exercise): Get Docker ready
 
@@ -3271,7 +3271,7 @@ services:
 - `docker builder prune` clears the build cache. It is safe, and the next build is slower.
 - Remove everything from this course: the three commands from the README.
 
-**Draw.** A disk with four shelves (images, containers, volumes, build cache). Volumes have a red lock: "your data". Each shelf has its narrow command and its broad one.
+**Draw.** A disk with four shelves (images, containers, volumes, build cache). Volumes have a lock: "your data". Each shelf has its narrow command and its broad one.
 
 **Worked example.** `docker system df` before and after `docker compose down` and `docker rmi` of one course image. Do not run a prune without a filter in the example.
 

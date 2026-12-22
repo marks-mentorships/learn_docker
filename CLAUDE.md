@@ -115,7 +115,7 @@ Run every command from the repo root. If your shell has another environment acti
 | Drawing source, which you write | `drawings/src/stageN/<lesson id>/NN_name.js` (`01_`, `02_`, in reading order, lower case) |
 | Picture, which you render | `images/stageN/<lesson id>/NN_name.png` (the same name) |
 
-Commit all four. Link the picture from the Markdown as `![alt text](../../images/stageN/<lesson id>/NN_name.png)`. The alt text says what the picture shows.
+All four belong in the repo. Link the picture from the Markdown as `![alt text](../../images/stageN/<lesson id>/NN_name.png)`. The alt text says what the picture shows.
 
 **Build one page.** Never edit `.html` by hand. Build again after every change to the `.md`.
 
@@ -150,6 +150,7 @@ The path after `out:` starts at the repo root. Below the headers comes plain Jav
 - At most one violet `highlight()`, behind the thing to see first. Call it before you draw the ink on top.
 - At most one blue accent: one arrow or one circle. Everything else is black or grey.
 - Real data: names, ports, commands and output from the course, the same as in the lesson text.
+- If a **Draw** note in SPEC.md asks for another colour, these rules win.
 - One idea per picture, with few words. SPEC.md describes one drawing per lesson, under **Draw**.
 - End with `signature()`. Nothing may overlap it.
 
@@ -173,6 +174,7 @@ The tests work on a copy of the course, but they use the real Docker on this com
 - Touch only your own stage's files: `lessons/stageN/`, `hints/stageN/`, `quiz/stageN.yaml`, `drawings/src/stageN/`, `images/stageN/`.
 - `exercises/`, `originals/`, `solutions/`, `verifier/`, `cli/`, `tests/`, `data/` and `curriculum.yaml` come from SPEC.md and are tested. If something there is wrong, say so in your report.
 - All agents share one Docker, and the verifier removes every `dlearn-` object. Only one agent at a time may run a check or the tests. To try a lesson command while others work, use another prefix (for example `s3try-` for stage 3), clean up by name, and write `dlearn-` in the page. The ports 15432, 18088 and 18089 can also be taken by another agent: try on another port and write the course port in the page. Do not run `docker-learn cleanup` or `docker-learn reset` while others work.
-- Never stop, remove or prune anything that you did not start.
+- Never stop, remove or prune anything that you did not start. Never stop or restart Docker itself. To see the error of a stopped Docker, run `DOCKER_HOST=unix:///tmp/no-docker.sock docker version`.
+- This computer's Docker holds private projects. Filter every list by your own prefix (`docker ps -a --filter name=s3try-`). Never paste another project's name, or a path with somebody's home folder, into a page. Write `/Users/an/learn_docker` or `/home/an/learn_docker`. For `docker system df`, write example totals and say that they differ.
 - Do not commit or push unless your task says so.
 - Link only to public repos of the organisation, never to a private course.
