@@ -12,9 +12,64 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8p
 </head>
 <body>
 <h1>What Docker is for</h1>
-<p><em>Placeholder: this page only proves that the lesson build works. The stage 0 builder replaces it, using the outline in SPEC.md.</em></p>
-<p><strong>Docker</strong> runs a program together with everything it needs: the right Python, the script and its packages. The program and its files travel together, so it runs the same way on every computer.</p>
+<h2>It works on my machine</h2>
+<p>An is the first analyst at a small homestay booking app. She writes <code>report.py</code> to count bookings. It fails on her laptop, which has Python 3.11. It runs on Tuan&rsquo;s laptop, which has 3.13. Linh, the founder, has no Python at all.</p>
+<p>The script is fine. The computers are different. The same happens with a database: one laptop has Postgres installed, another does not, and a third has an older version.</p>
+<p><strong>Docker</strong> runs a program together with everything it needs: the right Python, the script and its packages. You hand over all of it at once, so it runs the same way on every computer that has Docker.</p>
 <p><img alt="Three laptops, shown twice. Without Docker, An has Python 3.11 and Linh has no Python, so report.py fails for both and runs only for Tuan, who has 3.13. With Docker, all three run the same container, which holds Python 3.13, report.py and its packages." src="../../images/stage0/welcome/01_same_box.png" /></p>
+<h2>Four words</h2>
+<ul>
+<li>An <strong>image</strong> is a package of files plus a start command. It holds the program and everything the program needs. An image does not run. It is the thing you download and keep.</li>
+<li>A <strong>container</strong> is one run of an image. You can make many containers from one image. Each one has its own copy of the files to work in.</li>
+<li>A <strong>registry</strong> is the place images are downloaded from. This course uses Docker Hub, the registry Docker uses when you name no other.</li>
+<li><strong>Compose</strong> is the part of Docker that starts several containers from one file. You meet it in stage 6.</li>
+</ul>
+<p>An image has a name and a <strong>tag</strong>, written <code>name:tag</code>. In <code>python:3.13.18-slim-bookworm</code>, the name is <code>python</code> and the tag is <code>3.13.18-slim-bookworm</code>. The tag says which version you get.</p>
+<h2>Where data people meet Docker</h2>
+<ul>
+<li>A local Postgres database for a project, without installing Postgres.</li>
+<li>Airflow, a tool that runs data jobs on a schedule. Its local setup is several containers.</li>
+<li>A Spark cluster on one laptop, to try out big data tools.</li>
+<li>A loading job that runs on a cloud server, the same way it ran on your laptop.</li>
+</ul>
+<h2>A first look</h2>
+<p>You do not have to type this yet. The next lesson installs Docker. This command runs <code>echo hello</code> inside a small Linux image called <code>alpine</code>:</p>
+<pre><code class="language-bash">docker run --rm alpine:3.25.1 echo hello
+</code></pre>
+<pre><code>hello
+</code></pre>
+<ul>
+<li><code>docker run</code> makes a container from an image and starts it.</li>
+<li><code>--rm</code> removes the container when it ends.</li>
+<li><code>alpine:3.25.1</code> is the image.</li>
+<li><code>echo hello</code> is the command to run inside the container. It goes after the image name.</li>
+</ul>
+<p>In slow motion, four things happen:</p>
+<ol>
+<li>Docker looks for the image on your computer. If it is not there, Docker says <code>Unable to find image 'alpine:3.25.1' locally</code> and downloads it.</li>
+<li>Docker makes a new container from the image.</li>
+<li><code>echo hello</code> runs in the container and prints <code>hello</code>.</li>
+<li>The command ends, so the container stops. <code>--rm</code> removes it. The image stays.</li>
+</ol>
+<h2>How this course works</h2>
+<p>Each exercise is one file: <code>run.sh</code>, <code>Dockerfile</code>, <code>.dockerignore</code>, <code>compose.yaml</code> or <code>facts.txt</code>.</p>
+<ol>
+<li>Open the file and read the steps at the top.</li>
+<li>Try the commands in a second terminal tab, inside the exercise folder.</li>
+<li>Put your answer in the file and save it.</li>
+<li>Press <code>v</code> in the course window.</li>
+</ol>
+<p>When you press <code>v</code>, the check removes the containers, volumes and networks whose names start with <code>dlearn-</code>. Then it runs your file from a clean start and looks at what Docker has. So a command you typed by hand does not count. Only what is in the file counts.</p>
+<p>This also means that <code>v</code> deletes what you started by hand under a <code>dlearn-</code> name. Downloaded images stay. If a check fails, the containers from that run stay too, so you can look at them.</p>
+<h2>What the course leaves alone</h2>
+<p>You may already have containers, volumes or networks for other projects. The course never touches one whose name does not start with <code>dlearn-</code>.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>Calling an image a container. The image is the package on disk. The container is one run of it.</li>
+<li>Keeping something important under a <code>dlearn-</code> name. The next check deletes it.</li>
+<li>Typing the right command in the terminal but not saving it in the exercise file.</li>
+<li>Writing the command before the image name. Options such as <code>--rm</code> go before the image. The command goes after it.</li>
+</ul>
 <p>Press <code>n</code> to move on.</p>
 </body>
 </html>

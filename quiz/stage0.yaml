@@ -1,0 +1,99 @@
+topic: stage0_setup
+questions:
+  - id: stage0_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "You downloaded the python image yesterday. Nothing has been started since. What is running?"
+    options:
+      a: "Nothing, because an image only runs as a container"
+      b: "One container, which Docker made during the download"
+      c: "The image itself, waiting in the background for a script"
+      d: "A Python server that Docker keeps ready for your next command"
+    answer: a
+    explanation: |
+      An image is a package of files plus a start command. It does not run. A container is one run of an image, and `docker run` makes one.
+    related_item: welcome
+
+  - id: stage0_02
+    difficulty: easy
+    type: multiple_choice
+    prompt: "You run `docker run` with an image that is not on your computer, and you name no registry. Where does Docker look?"
+    options:
+      a: "In the course folder, for a file that has the image name"
+      b: "On Docker Hub, the registry it uses by default"
+      c: "On the other computers that are on your local network"
+      d: "Nowhere, so the command stops until you have built that image"
+    answer: b
+    explanation: |
+      A registry is the place images are downloaded from. Docker Hub is the one Docker uses when you name no other.
+    related_item: welcome
+
+  - id: stage0_03
+    difficulty: easy
+    type: multiple_choice
+    prompt: "`docker version` prints a Client section, no Server section, and an error. What do you check first?"
+    options:
+      a: "Whether you have downloaded at least one image from Docker Hub"
+      b: "Whether your course folder has a compose.yaml file in it"
+      c: "Whether Docker is started and your terminal can reach it"
+      d: "Whether some container is running"
+    answer: c
+    explanation: |
+      The client is the command you type. It answers on its own. The server section is missing when the client cannot reach the server, most often because Docker is not started.
+    related_item: install_docker
+
+  - id: stage0_04
+    difficulty: medium
+    type: multiple_choice
+    prompt: "On a Mac, `docker version` shows that the server's operating system is `linux`. Why?"
+    options:
+      a: "The download was the wrong version of Docker for a Mac"
+      b: "macOS is a kind of Linux, so Docker reports it that way"
+      c: "Docker Hub runs on Linux, and the value describes Docker Hub"
+      d: "The server runs in a small Linux virtual machine"
+    answer: d
+    explanation: |
+      Containers run Linux programs. On a Mac or Windows, Docker runs the server inside a small Linux virtual machine.
+    related_item: install_docker
+
+  - id: stage0_05
+    difficulty: easy
+    type: multiple_choice
+    prompt: "An old guide says to type `docker-compose up`. What do you type in this course?"
+    options:
+      a: "`docker compose up`, with a space"
+      b: "`docker-compose up`, exactly as the guide says"
+      c: "`compose docker up`, with the words swapped"
+      d: "`docker run compose up`, to start it in a container"
+    answer: a
+    explanation: |
+      `docker compose` with a space is the current command. The dash spelling comes from version 1, which is no longer supported.
+    related_item: install_docker
+
+  - id: stage0_06
+    difficulty: medium
+    type: multiple_choice
+    prompt: "An uses WSL. Where should she keep the course folder?"
+    options:
+      a: "On the Windows disk under /mnt/c, so that file access is fastest"
+      b: "In her Linux home folder, because file access there is faster"
+      c: "Inside a container, so that Windows cannot change the files"
+      d: "In any folder, since it makes no difference"
+    answer: b
+    explanation: |
+      `/mnt/c` is the Windows disk seen from Linux, and file access to it is much slower. Keep the folder in the Linux home folder.
+    related_item: install_docker
+
+  - id: stage0_07
+    difficulty: easy
+    type: multiple_choice
+    prompt: "You run `docker pull nginx:1.30.9-alpine`. What is true afterwards?"
+    options:
+      a: "A web server from that image is now running in the background"
+      b: "A stopped container with a random name is waiting to be started"
+      c: "The image is on your computer and nothing was started"
+      d: "The image ran once and was then removed"
+    answer: c
+    explanation: |
+      `docker pull` only downloads. `docker run` is what makes a container and starts it.
+    related_item: install_docker

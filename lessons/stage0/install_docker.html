@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Install Docker and check it</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Install Docker and check it</h1>
+<h2>Install</h2>
+<p><strong>Mac:</strong> install <a href="https://docs.docker.com/desktop/setup/install/mac-install/">Docker Desktop</a>, open it and wait until it says the engine is running. OrbStack and Colima work too.</p>
+<p><strong>WSL:</strong> on Windows, use WSL with Ubuntu. Pick one of these:</p>
+<ul>
+<li>Docker Desktop on Windows, with <a href="https://docs.docker.com/desktop/features/wsl/">WSL integration</a> turned on for Ubuntu.</li>
+<li><a href="https://docs.docker.com/engine/install/ubuntu/">Docker Engine</a> installed inside Ubuntu, with systemd turned on.</li>
+</ul>
+<p>Run every command of this course in Ubuntu. Keep the course folder in your Linux home folder, such as <code>/home/an/learn_docker</code>. Do not keep it under <code>/mnt/c</code>: that is the Windows disk, and file access from Linux to it is much slower.</p>
+<p>On Linux with Docker Engine (also inside Ubuntu), your user must be in the <code>docker</code> group:</p>
+<pre><code class="language-bash">sudo usermod -aG docker $USER
+</code></pre>
+<p>Then log in again. On WSL, close Ubuntu, run <code>wsl --shutdown</code> in PowerShell, and open Ubuntu again. Know what this does: a user in the <code>docker</code> group has root-level power over the computer.</p>
+<p>Docker Desktop is free for personal use, education and small companies. For the current rule, read <a href="https://www.docker.com/pricing/">Docker&rsquo;s pricing page</a>.</p>
+<h2>Client and server</h2>
+<p>Docker has two parts. The <strong>client</strong> is the <code>docker</code> command you type. The <strong>server</strong> is the program in the background that downloads images and runs containers. The client sends your request to the server.</p>
+<p><img alt="Your terminal runs the docker client. It sends a request to the Docker server. On Mac and Windows the server and its containers run inside a small Linux virtual machine. On plain Linux there is no virtual machine." src="../../images/stage0/install_docker/01_client_server.png" /></p>
+<p>Ask both for their version:</p>
+<pre><code class="language-bash">docker version --format '{{.Client.Version}} {{.Server.Version}} {{.Server.Os}}'
+</code></pre>
+<pre><code>29.8.2 29.8.2 linux
+</code></pre>
+<ul>
+<li><code>--format</code> picks the values to print. The three are the client version, the server version and the server&rsquo;s operating system.</li>
+<li>Your version numbers may differ.</li>
+</ul>
+<p>Plain <code>docker version</code> prints two long blocks, <code>Client</code> and <code>Server</code>. When the server cannot be reached, you get only the first one and an error:</p>
+<pre><code>Client:
+ Version:           29.8.2
+ API version:       1.56
+ Go version:        go1.26.8
+ Git commit:        7fc2dff
+ Built:             Sun Oct 11 12:42:20 2026
+ OS/Arch:           darwin/arm64
+ Context:           default
+failed to connect to the docker API at unix:///tmp/no-docker.sock; check if the path is correct and if the daemon is running: dial unix /tmp/no-docker.sock: connect: no such file or directory
+</code></pre>
+<p><strong>No Server section means Docker is not started</strong>, or your terminal cannot reach it. Start Docker and try again. The path, the context and the numbers differ between computers. Older versions say <code>Cannot connect to the Docker daemon</code>.</p>
+<h2>Containers are Linux</h2>
+<p>A container runs Linux programs. A Mac or Windows computer cannot run them directly, so Docker keeps a small Linux <strong>virtual machine</strong> (a computer inside your computer) and runs the server there. That is why the server says <code>linux</code>.</p>
+<p><code>uname -s</code> prints the name of an operating system. Run it on your computer, then inside a container:</p>
+<pre><code class="language-bash">uname -s
+docker run --rm alpine:3.25.1 uname -s
+</code></pre>
+<pre><code>Darwin
+Linux
+</code></pre>
+<p><code>Darwin</code> is macOS. On WSL both lines say <code>Linux</code>, because Ubuntu is already Linux.</p>
+<p>A container also brings its own files. <code>cat /etc/os-release</code> shows which Linux distribution (which kind of Linux) those files come from. The line that starts with <code>ID=</code> names it.</p>
+<h2>Pull and run</h2>
+<ul>
+<li><code>docker pull IMAGE</code> downloads an image. It starts nothing.</li>
+<li><code>docker run IMAGE</code> makes a container from an image and starts it. It downloads the image first if it is missing.</li>
+<li><code>docker run --name NAME IMAGE</code> also gives the container a name.</li>
+</ul>
+<p>Anything after the image name is the command to run in the container, such as <code>python --version</code>. With <code>--rm</code>, the container is removed when the command ends.</p>
+<p>Try all three steps of one container&rsquo;s life:</p>
+<pre><code class="language-bash">docker pull alpine:3.25.1
+docker run --name dlearn-demo alpine:3.25.1 echo hello
+docker rm dlearn-demo
+</code></pre>
+<pre><code>3.25.1: Pulling from library/alpine
+Digest: sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+Status: Image is up to date for alpine:3.25.1
+docker.io/library/alpine:3.25.1
+hello
+dlearn-demo
+</code></pre>
+<p>The first four lines come from <code>pull</code>. Here the image was already there. A first download also shows progress lines. Then <code>run</code> prints <code>hello</code>. Last, <code>docker rm</code> removes the stopped container and prints its name.</p>
+<h2>Check Compose</h2>
+<pre><code class="language-bash">docker compose version
+</code></pre>
+<pre><code>Docker Compose version v5.5.0
+</code></pre>
+<p>You need <strong>v2.20 or newer</strong>. Write it with a space: <code>docker compose</code>. You may see <code>docker-compose</code>, with a dash, in old guides. That is the old spelling from version 1, which is no longer supported. Some computers still have a command with that name, but this course never uses it.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>Docker Desktop is installed but not open. There is no Server section.</li>
+<li>Using a name twice. A stopped container still owns its name:</li>
+</ul>
+<pre><code>docker: Error response from daemon: Conflict. The container name &quot;/dlearn-demo&quot; is already in use by container &quot;51c4...&quot;. You have to remove (or rename) that container to be able to reuse that name.
+</code></pre>
+<p>Remove the old one with <code>docker rm dlearn-demo</code>. The long id differs every time.</p>
+<ul>
+<li>Expecting <code>docker pull</code> to start something. It only downloads.</li>
+<li><strong>WSL:</strong> Docker Desktop is running, but WSL integration is off for Ubuntu.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>
