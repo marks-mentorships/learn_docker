@@ -104,7 +104,7 @@ questions:
     prompt: "What does `COPY --from=build /app/summary.csv .` do?"
     options:
       a: "Copies `summary.csv` from your folder into `build`"
-      b: "Copies everything in `/app` from the first stage"
+      b: "Copies everything in the `/app` folder of the first stage"
       c: "Copies `summary.csv` from a container named `build`"
       d: "Copies that one file from the stage named `build`"
     answer: d

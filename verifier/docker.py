@@ -218,7 +218,9 @@ class DockerVerifier(BaseVerifier):
             self._add({**step, "name": key}, key, ok, "empty" if not got.get(key) else "not right yet")
 
     def _compose_config(self, step):
-        run = sh(["docker", "compose", "config", "--format", "json"], cwd=self.dir, env=step.get("set"))
+        # The learner's own .env must not decide the result: only the step's `set` values count.
+        run = sh(["docker", "compose", "--env-file", os.devnull, "config", "--format", "json"],
+                 cwd=self.dir, env=step.get("set"))
         if run.returncode != 0:
             raise StepError(f"docker compose config failed:\n{_tail(run)}")
         node = json.loads(run.stdout)

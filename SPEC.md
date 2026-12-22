@@ -60,7 +60,7 @@ The four tagged images and `hello-world` were pulled, and both Python packages w
 
 **`requires:`** in `curriculum.yaml` lists python, uv, docker, git, bash, curl and the ports 15432, 18088 and 18089. Port 18080 is left free because the Spark course uses it.
 
-**Downloads.** `docker_ready` pulls about 180 MB, once. Builds fetch two small packages from PyPI. After that, everything runs without internet, except `broken_stack`, whose scaffold asks Docker Hub for a tag that does not exist. No registry account is needed. Docker Hub limits downloads without an account per IP address, so a classroom behind one address can hit the limit. The course therefore uses four images and no others. Do not add `# syntax=` lines: they download one more image.
+**Downloads.** `docker_ready` pulls about 200 MB, once. Builds fetch two small packages from PyPI. After that, everything runs without internet, except `broken_stack`, whose scaffold asks Docker Hub for a tag that does not exist. No registry account is needed. Docker Hub limits downloads without an account per IP address, so a classroom behind one address can hit the limit. The course therefore uses four images and no others. Do not add `# syntax=` lines: they download one more image.
 
 ## 3. How an exercise works
 
@@ -144,7 +144,7 @@ Every check step takes `expect`, `reject`, `message`, `name` and `within` (secon
 
 Lessons may state these. Run a command again before you paste its output.
 
-- `docker stop` on nginx: about 1 second, exit code 0. On `sleep 600` as the main process: 10 seconds, exit code 137.
+- `docker stop` on nginx (stop signal SIGQUIT): less than 1 second, exit code 0. On `sleep 600` as the main process: 10 seconds, exit code 137.
 - `docker run IMAGE nosuchcommand`: exit code 127, state `Created`, message `exec: "nosuch": executable file not found in $PATH`.
 - A file written in one container is not in the next container from the same image.
 - By name on the default network: `ping: bad address 'dfacts-1'`. On a created network the same name answers.
@@ -197,7 +197,7 @@ for solution in Path("solutions").rglob("*"):
 
 ### Rules for quizzes
 
-7 or 8 questions per stage, from the topics listed at the end of each stage. Multiple choice with options `a` to `d`, or True/False. The right option is not the longest one, and right answers are spread over the four letters. Each has an `explanation` and a `related_item` from the same stage. In an explanation write "option b", never "the first option": the engine shuffles.
+7 or 8 questions per stage, from the topics listed at the end of each stage. Multiple choice with options `a` to `d`, or True/False (options `a: "True"`, `b: "False"`). The right option is not the longest one, and right answers are spread over the four letters. Each has an `explanation` and a `related_item` from the same stage. In an explanation write "option b", never "the first option": the engine shuffles.
 
 ## 8. The stages
 
@@ -232,7 +232,7 @@ for solution in Path("solutions").rglob("*"):
 - Linux with Docker Engine: `docker` needs your user in the `docker` group (`sudo usermod -aG docker $USER`, then log in again). Say that this gives the user root-level power over the machine.
 - Read `docker version`: a Client section and a Server section. No Server section means Docker is not started.
 - Three commands to begin with: `docker pull IMAGE` downloads an image and starts nothing. `docker run IMAGE` makes a container from an image and starts it, and pulls the image first if it is missing. `docker run --name NAME IMAGE` also gives the container a name.
-- `docker compose version` must print v2.20 or newer. The old command with a dash, `docker-compose`, is version 1 and does not work here.
+- `docker compose version` must print v2.20 or newer. The old command with a dash, `docker-compose`, is the old version 1 spelling. It may still work on some computers. Do not use it.
 - Containers are Linux. On a Mac or Windows they run in a small Linux virtual machine that Docker manages. That is why the server says `linux`.
 - Licence note: Docker Desktop is free for personal use, education and small companies. Send readers to Docker's pricing page for the current rule, do not quote numbers.
 
@@ -258,7 +258,7 @@ for solution in Path("solutions").rglob("*"):
 # 2. Replace each ____ below.
 #      - line 1 of the loop: the docker command that downloads an image
 #      - last line: the docker command that starts a container from an image
-# 3. Run this file:  bash run.sh      (about 180 MB to download, once)
+# 3. Run this file:  bash run.sh      (about 200 MB to download, once)
 # 4. Read what hello-world prints. Then press v in the course window.
 #
 # Run it again? Remove the old container first:  docker rm -f dlearn-hello
@@ -485,10 +485,10 @@ docker run -d --name dlearn-web nginx:1.30.9-alpine
 **Outline**
 
 - States: created, running, exited. Stopped is not removed: name, files and logs stay until `docker rm`.
-- A container lives as long as its main process. When that process ends, the container stops. That is why `docker run -d alpine:3.25.1` stops at once.
-- `docker stop` asks politely (SIGTERM), waits 10 seconds, then kills (SIGKILL). `docker start` starts the same container again. `docker rm` removes it; `rm -f` kills it first.
+- A container lives as long as its main process. When that process ends, the container stops. That is why `docker run -d --name dlearn-x alpine:3.25.1` stops at once.
+- `docker stop` asks politely (SIGTERM, unless the image names another stop signal), waits 10 seconds, then kills (SIGKILL). `docker start` starts the same container again. `docker rm` removes it; `rm -f` kills it first.
 - Exit codes: 0 is success, 1 and 2 come from the program, 126 means the command could not be run, 127 means it was not found, 137 is 128 + 9 (killed), 143 is 128 + 15 (ended by SIGTERM).
-- Measured: nginx stops in about 1 second with code 0. `sleep` as the main process ignores SIGTERM, so it stops after 10 seconds with code 137.
+- Measured: nginx, whose stop signal is SIGQUIT, stops in less than 1 second with code 0. `sleep` as the main process ignores SIGTERM, so it stops after 10 seconds with code 137.
 
 **Draw.** State diagram with created, running, exited, removed, and the commands on the arrows (create, start, stop, kill, rm). Highlight that exited still exists.
 
@@ -577,13 +577,13 @@ notfound=127
 # setup.sh makes three containers:
 #   dlearn-keep     running
 #   dlearn-old      running
-#   dlearn-paused   stopped
+#   dlearn-paused   created, never started
 #
 # 1. Run:  bash setup.sh
 # 2. Write docker commands below so that:
 #      - dlearn-keep is stopped, but still exists
 #      - dlearn-old is gone
-#      - dlearn-paused is running again (the same container, not a new one)
+#      - dlearn-paused is running (the same container, not a new one)
 # 3. Run this file:  bash run.sh
 # 4. Look:  docker ps -a --filter name=dlearn-      Then press v.
 #
@@ -625,7 +625,7 @@ docker start dlearn-paused
 
 **Hints**
 
-1. Three commands, one per container. Two of them have the words from the title. The third makes a stopped container run again.
+1. Three commands, one per container. Two of them have the words from the title. The third starts the container that is not running.
 2. `docker run` would make a new container. To run an existing one again, use `docker start`. A running container cannot be removed without `-f`.
 3. `docker stop dlearn-keep`, then `docker rm -f dlearn-old`, then `docker start` with the third name.
 
@@ -700,8 +700,8 @@ for n in range(1, 61):
     booking_id = f"B{n:04d}"
     nights = "three" if n == 38 else str(1 + n % 5)
     if not nights.isdigit():
-        print(f"ERROR {booking_id}: nights is '{nights}', expected a number", file=sys.stderr)
-        print(f"stopped after {n - 1} rows", file=sys.stderr)
+        print(f"ERROR {booking_id}: nights is '{nights}', expected a number")
+        print(f"stopped after {n - 1} rows")
         sys.exit(1)
     print(f"loaded {booking_id} nights={nights}")
 ```
@@ -799,7 +799,7 @@ docker exec dlearn-web sh -c 'echo ok > /usr/share/nginx/html/health.txt'
 
 1. Both lines start with `docker exec dlearn-web`. The second needs a shell inside the container, because of the `>`.
 2. Without `sh -c`, your own shell makes the file on your computer. Put the whole command between single quotes after `sh -c`.
-3. `docker exec dlearn-web nginx -v` and `docker exec dlearn-web sh -c 'echo ok > PATH'`, where PATH is the path from step 3b.
+3. `docker exec dlearn-web nginx -v` and `docker exec dlearn-web sh -c 'echo ok > PATH'`, where `PATH` is the path from step 3b.
 
 #### `inspect_format` (lesson): docker inspect and --format
 
@@ -1245,7 +1245,7 @@ docker exec dlearn-db-2 psql -U postgres -At -c "select count(*) from city"
 # Exercise: Write files you own
 #
 # Most images run as root. On Linux and WSL, a file that root writes into a bind
-# mount belongs to root, and you cannot edit or delete it without sudo.
+# mount belongs to root, and you cannot edit it without sudo.
 # Run the container with your own user and group number instead.
 #
 # 1. See your numbers:  id -u      and      id -g
@@ -1613,7 +1613,7 @@ CMD ["--city", "Hanoi"]
 # packages again.
 #
 # 1. Build it twice:  docker build -t dlearn-cache .
-#    The second build says CACHED on every step.
+#    The second build says CACHED on every step after FROM.
 # 2. Add a comment to the end of report.py and build again. Watch the pip step run.
 # 3. Change the order (and split a line) so that editing report.py rebuilds only
 #    the last layer. Keep the same files in the image.
@@ -1654,9 +1654,9 @@ CMD ["python", "report.py"]
 
 **Hints**
 
-1. Which file does pip need? Copy only that one before the pip step.
-2. Split the COPY line in two. The first part goes above `RUN pip install`, the second part goes below it.
-3. Order: `COPY requirements.txt .`, the RUN line, then a COPY with `report.py bookings.csv ./`, then CMD.
+1. Look at what the pip step reads. Which of the three files does pip need? Only that file has to be there before the pip step.
+2. Split the `COPY` line in two. The first part goes above `RUN pip install`, the second part goes below it.
+3. The order after `WORKDIR /app` is: `COPY requirements.txt .`, then the `RUN` line, then a `COPY` with `report.py bookings.csv ./`, then `CMD`.
 
 #### `dockerignore` (exercise): Keep files out of the image
 
@@ -1731,9 +1731,9 @@ Deletes first: `.venv`, `raw`, `db.secret`.
 
 **Hints**
 
-1. The file works like `.gitignore`: one name per line. A folder name covers everything in it.
-2. Four lines, one for each thing in step 3. Do not use a pattern like `*.csv`: the report needs bookings.csv.
-3. The first two lines are `db.secret` and `.venv`. Write the other two in the same way, without a comment sign.
+1. Read step 3 in the file. Write one name per line, without a comment sign. A folder name covers everything in that folder.
+2. You need four lines, one for each thing in step 3. Do not use a pattern like `*.csv`: the report needs `bookings.csv`.
+3. The first two lines are `db.secret` and `.venv`. Write the other two in the same way.
 
 #### `smaller_images` (lesson): Small images and multi-stage builds
 
@@ -1842,9 +1842,9 @@ CMD ["cat", "summary.csv"]
 
 **Hints**
 
-1. You need a second FROM line. Everything above it is the build stage and does not ship.
-2. Name the first stage: `FROM python:3.13.18-slim-bookworm AS build`. After the second FROM, set WORKDIR again, because a new stage starts empty.
-3. The copy line in the last stage is `COPY --from=build /app/summary.csv .` and CMD goes after it.
+1. You need a second `FROM` line. Everything above it is the build stage and does not ship.
+2. Name the first stage: `FROM python:3.13.18-slim-bookworm AS build`. After the second `FROM`, set `WORKDIR` again, because a new stage starts without your files.
+3. The copy line in the last stage is `COPY --from=build /app/summary.csv .` and `CMD` goes after it.
 
 #### Quiz topics for stage 5
 
@@ -2247,8 +2247,8 @@ services:
 - `file_matches`: the learner's file, without comments, must not match `learn-docker`
 - `file_matches`: the learner's file, without comments, must match `POSTGRES_PASSWORD: ?["']?\$\{POSTGRES_PASSWORD:?\?`
 - `compose_config`: `services/db/environment/POSTGRES_PASSWORD` in `docker compose config` with `POSTGRES_PASSWORD=check-value` must match `^check-value$`
-- `compose_config`: `services/db/ports/0/published` in `docker compose config` must match `^15432$`
-- `compose_config`: `services/db/ports/0/published` in `docker compose config` with `DB_PORT=15999` must match `^15999$`
+- `compose_config`: `services/db/ports/0/published` in `docker compose config` with `POSTGRES_PASSWORD=check-value` must match `^15432$`
+- `compose_config`: `services/db/ports/0/published` in `docker compose config` with `POSTGRES_PASSWORD=check-value` and `DB_PORT=15999` must match `^15999$`. The check passes `--env-file /dev/null`, so the learner's `.env` is not read
 
 **Why the untouched scaffold fails.** The password `learn-docker` is still in the file, and `config` ignores both variables.
 
@@ -2256,7 +2256,7 @@ services:
 
 1. Compose reads `${NAME}`. Two extra signs after the name give a default or an error message.
 2. `:-` means "or use this value". `:?` means "or stop with this message". The password must stop, the port has a default.
-3. `POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}`. The port line is the old one with `15432` on the left replaced by `${DB_PORT:-15432}`.
+3. `POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}`. The port line is the old one with `15432` replaced by `${DB_PORT:-15432}`.
 
 #### Quiz topics for stage 6
 
@@ -2713,6 +2713,7 @@ docker compose up -d --build
 
 **The check**
 
+- `clean_files`: `site/index.html`
 - `prepare`: run `setup.sh`
 - `run_script`: run the learner's `run.sh`; it must end with exit code 0
 - `inspect`: container `dlearn-site-web-1`: `{{.State.Status}}` must match `^running$`
@@ -2748,12 +2749,12 @@ docker compose up -d --build
 **Outline**
 
 - Step 1, state: `docker ps -a` or `docker compose ps -a`. Did it never start (Created), stop (Exited, which code), restart in a loop, or run but unhealthy?
-- Step 2, logs: `docker logs NAME`. Read the first error, not the last.
+- Step 2, logs: `docker logs NAME`. Read the first error message about the cause. In a Python traceback that is the last line.
 - Step 3, settings: `docker inspect` or `docker compose config`. Is the value what you think it is?
 - Step 4, look inside: `docker exec -it NAME sh` if it runs. If it stops at once: `docker run --rm -it IMAGE sh`, or `--entrypoint sh` when the image has an ENTRYPOINT.
 - Change one thing, try again.
 - Table of messages and meanings, with the real text: `port is already allocated` or `address already in use` (host port), `executable file not found in $PATH` (127), `can't open file` (path or WORKDIR), `Connection refused` to 127.0.0.1 (localhost in a container), `could not translate host name` or `failed to resolve host` (wrong service name or network), `password authentication failed` (value differs, or an old volume), exit 137 with no message (`OOMKilled`).
-- Memory: a container that goes over its limit is killed. The program cannot log anything. On Mac and Windows the whole Docker VM has a limit too, in Settings, Resources. Spark is where you will meet this.
+- Memory: a container that goes over its limit is killed. The program cannot log anything. The whole Docker VM has a limit too: on a Mac in Docker Desktop, Settings, Resources; on WSL 2 in the `.wslconfig` file. Spark is where you will meet this.
 
 **Draw.** Flowchart with the four steps, and the exit code or state that leads to each next step.
 
@@ -2813,9 +2814,9 @@ CMD ["python", "report.py"]
 
 **Hints**
 
-1. Compare three things: the file name in CMD, the file name on disk, and the folder the files were copied to.
-2. Python looks in the WORKDIR, `/app`. COPY puts the files in `/src/`. The name in CMD has one letter too many.
-3. `COPY report.py bookings.csv ./` puts them in the WORKDIR. CMD must say `report.py`.
+1. Compare three things: the file name in `CMD`, the file name on disk, and the folder the files were copied to.
+2. Python looks in the `WORKDIR`, `/app`. `COPY` puts the files in `/src/`. The name in `CMD` has one letter too many.
+3. `COPY report.py bookings.csv ./` puts them in the `WORKDIR`. `CMD` must say `report.py`.
 
 #### `missing_env` (exercise): The database that will not start
 
@@ -2873,9 +2874,9 @@ services:
 
 **Hints**
 
-1. The logs say what is missing, and they give an example of how to set it.
-2. Add one line under environment, next to POSTGRES_USER. The message also offers `trust`; do not use that one.
-3. `POSTGRES_PASSWORD:` with the value from step 3.
+1. Run `docker compose logs db`. The log says what is missing, and it shows how to set it.
+2. Add one line under `environment`, next to `POSTGRES_USER`. The message also offers `trust`. Do not use that one.
+3. The line starts with `POSTGRES_PASSWORD:`. Its value is the password from step 3 of the exercise.
 
 #### `port_clash` (exercise): Port is already allocated
 
@@ -2941,8 +2942,8 @@ services:
 **Hints**
 
 1. Two containers may both use port 80 inside, because each has its own network. Your computer has only one port 18088.
-2. In `127.0.0.1:18088:80`, the number in the middle is your computer's port. Change it for docs.
-3. The line for docs becomes `- "127.0.0.1:18089:80"`.
+2. In `127.0.0.1:18088:80`, the number in the middle is the port on your computer. Change it for `docs`.
+3. The line for `docs` becomes `- "127.0.0.1:18089:80"`.
 
 #### `wrong_host` (exercise): Connection refused
 
@@ -3039,8 +3040,8 @@ services:
 
 **Hints**
 
-1. From inside load, localhost is load. The database is in another container.
-2. On a compose network, the host name of a container is its service name. Look at the first word under `services:`.
+1. Inside `load`, `localhost` is the `load` container itself. The database is in another container.
+2. On a compose network, the host name of a container is its service name. Look at the names under `services:`.
 3. Change `DB_HOST: localhost` so that the value is the name of the database service.
 
 #### `out_of_memory` (exercise): The job with no error message
@@ -3112,7 +3113,7 @@ limit_mb=64
 
 **Hints**
 
-1. The logs stop in the middle of the work. The State block has a field about OOM, which means out of memory.
+1. The logs stop in the middle of the work. The `State` block has a field about OOM, which means out of memory.
 2. 137 is 128 + 9: the process was killed from outside. Look at `OOMKilled` to see why.
 3. The limit is 67108864 bytes. Divide by 1024 twice. For the log line, copy the only line you see.
 
@@ -3237,9 +3238,9 @@ services:
 
 **Hints**
 
-1. Fix one mistake, start again, read the next error. The four are in: an image name, a healthcheck, a password, a port.
-2. Which tag did the other exercises use? On which port does Postgres listen inside its container? Compare the password in load with the one in db. What port does `docker compose logs api` print?
-3. `postgres:17.12-alpine`; remove `"-p", "15432"` from the healthcheck; `learn-docker` with a dash, not an underscore; and the right side of the API's port is 8000.
+1. Fix one mistake, start again, read the next error. The four are in: an image name, a healthcheck, a password and a port.
+2. Which tag did the other exercises use? On which port does Postgres listen inside its container? Compare the password in `load` with the one in `db`. What port does `docker compose logs api` print?
+3. Use `postgres:17.12-alpine`. Remove `"-p", "15432"` from the healthcheck. Write `learn-docker` with a dash, not an underscore. The right side of the port line for `api` is 8000.
 
 #### Quiz topics for stage 8
 
@@ -3269,7 +3270,7 @@ services:
 - Look first, with the same filter: `docker ps -a --filter label=dlearn.team=finance`, then the same with `-aq` in `docker rm $(...)`. A filter on only the key, `label=dlearn.team`, matches every value. Labels come from `--label key=value` or `LABEL`.
 - A whole stack: `docker compose down` removes its containers and network and keeps its named volumes. `down -v` removes the volumes too. `docker compose ls` lists the projects, and `-p PROJECT` picks one, as in `docker compose -p dlearn-demo down`.
 - `docker builder prune` clears the build cache. It is safe, and the next build is slower.
-- Remove everything from this course: the three commands from the README.
+- Remove everything from this course: `docker-learn cleanup`.
 
 **Draw.** A disk with four shelves (images, containers, volumes, build cache). Volumes have a lock: "your data". Each shelf has its narrow command and its broad one.
 
@@ -3336,9 +3337,9 @@ docker rm $(docker ps -aq --filter "label=dlearn.job=nightly")
 
 **Hints**
 
-1. A filter has the form `key=value`. Here the key is the word `label`, and the value is the label itself.
+1. Look at the `docker run` lines in `setup.sh`. A filter has the form `key=value`. Here the key is the word `label`, and the value is the label itself.
 2. The label itself also has an `=` in it. If you give only `label=dlearn.job`, you match the monthly container too.
-3. `--filter "label=dlearn.job=nightly"`.
+3. The filter is `label=KEY=VALUE`. The key is `dlearn.job`, and the value is the one the three old runs have.
 
 #### `down_or_down_v` (exercise): Down, with and without the data
 
@@ -3411,9 +3412,9 @@ docker compose -p dlearn-trial down -v
 
 **Hints**
 
-1. The command is the same for both. One of them gets an extra flag.
-2. `docker compose -p PROJECT down`. The flag `-v` after `down` removes the project's volumes.
-3. `docker compose -p dlearn-shop down` and `docker compose -p dlearn-trial down -v`.
+1. The command is the same for both projects. One of them gets an extra flag.
+2. Use `docker compose -p PROJECT down`. One flag after `down` also removes the project's volumes.
+3. Write `docker compose -p dlearn-shop down` for the shop. Write the same for `dlearn-trial`, and add `-v` at the end.
 
 #### `read_a_big_compose` (lesson): Read a big compose file
 
@@ -3426,7 +3427,7 @@ docker compose -p dlearn-trial down -v
 - `${NAME:-default}`: look for the settings you may change.
 - A job that runs once (`init`) and services that wait for it with `service_completed_successfully`.
 - `command:` replaces CMD, `entrypoint:` replaces ENTRYPOINT.
-- `profiles: ["debug"]`: such a service starts only with `docker compose --profile debug up`.
+- `profiles: ["debug"]`: a plain `docker compose up` does not start it. `--profile debug` does, and so does naming the service, as in `docker compose up SERVICE`.
 - Let Compose do the work: `docker compose config`, `config --services`, `config --images`.
 - What to take from here to the tool courses: ports in use, memory for the Docker VM, `ps -a` and `logs` first, `down` and `down -v`.
 - Next in the hub: the tool courses, then the capstone.
@@ -3560,8 +3561,8 @@ monitor_profile=debug
 **Hints**
 
 1. `docker compose -f stack.yaml config --services` lists the services that start. The other answers are in `config` or in the file itself.
-2. The page is served by `web`. Look for `published`. For the job that runs once, look at what scheduler waits for, and with which condition.
-3. The database host is between `@` and `/` in `APP__DATABASE`. `:ro` after the dags folder means read-only. The profile name is in `profiles` under monitor.
+2. The page is served by `web`. Look for `published`. For the job that runs once, look at what `scheduler` waits for, and with which condition.
+3. The database host is between `@` and `/` in `APP__DATABASE`. `:ro` after the dags folder means read-only. The profile name is in `profiles` under `monitor`.
 
 #### Quiz topics for stage 9
 
@@ -3852,7 +3853,9 @@ class DockerVerifier(BaseVerifier):
             self._add({**step, "name": key}, key, ok, "empty" if not got.get(key) else "not right yet")
 
     def _compose_config(self, step):
-        run = sh(["docker", "compose", "config", "--format", "json"], cwd=self.dir, env=step.get("set"))
+        # The learner's own .env must not decide the result: only the step's `set` values count.
+        run = sh(["docker", "compose", "--env-file", os.devnull, "config", "--format", "json"],
+                 cwd=self.dir, env=step.get("set"))
         if run.returncode != 0:
             raise StepError(f"docker compose config failed:\n{_tail(run)}")
         node = json.loads(run.stdout)

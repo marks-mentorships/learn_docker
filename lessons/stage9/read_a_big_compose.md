@@ -144,7 +144,15 @@ Tools such as Airflow and Spark come with files like this.
 - When something fails, run `docker compose ps -a` and `docker compose logs` first.
 - Know whether you want `down` or `down -v`.
 
-Next in the hub: the tool courses, then the capstone.
+## What to learn next
+
+You have finished the Docker course. Go on with a tool course:
+
+- [Snowflake](https://github.com/marks-mentorships/learn_snowflake): load and query data in a cloud warehouse.
+- [AI agents](https://github.com/marks-mentorships/learn_ai_agents): build programs that use a language model.
+- The Airflow and Spark courses: schedule jobs, and process large data. Both use Docker.
+
+After the tool courses comes the capstone, a project that puts the pieces together.
 
 ## Common mistakes
 

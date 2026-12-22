@@ -1,7 +1,7 @@
 # Exercise: Write files you own
 #
 # Most images run as root. On Linux and WSL, a file that root writes into a bind
-# mount belongs to root, and you cannot edit or delete it without sudo.
+# mount belongs to root, and you cannot edit it without sudo.
 # Run the container with your own user and group number instead.
 #
 # 1. See your numbers:  id -u      and      id -g

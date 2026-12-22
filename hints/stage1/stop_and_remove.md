@@ -1,6 +1,6 @@
 ## Hint 1
 
-Three commands, one per container. Two of them have the words from the title. The third makes a stopped container run again.
+Three commands, one per container. Two of them have the words from the title. The third starts the container that is not running.
 
 ## Hint 2
 

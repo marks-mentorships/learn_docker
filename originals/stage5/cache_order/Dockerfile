@@ -4,7 +4,7 @@
 # packages again.
 #
 # 1. Build it twice:  docker build -t dlearn-cache .
-#    The second build says CACHED on every step.
+#    The second build says CACHED on every step after FROM.
 # 2. Add a comment to the end of report.py and build again. Watch the pip step run.
 # 3. Change the order (and split a line) so that editing report.py rebuilds only
 #    the last layer. Keep the same files in the image.

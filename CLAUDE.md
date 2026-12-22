@@ -96,7 +96,7 @@ SPEC.md, section 5, lists the step types. `verifier/docker.py` has the code.
 
 ## Quizzes
 
-7 or 8 questions per stage: `multiple_choice` with options `a` to `d`, or True/False, with an `explanation` and a `related_item` from the same stage. SPEC.md lists the topics.
+7 or 8 questions per stage: `multiple_choice` with options `a` to `d`, or True/False (written as `options: {a: "True", b: "False"}` with `answer: a` or `b`, never a bare `answer: false`), with an `explanation` and a `related_item` from the same stage. SPEC.md lists the topics.
 
 - The correct option must not be the longest one. Spread the correct answers over a, b, c and d.
 - The engine shuffles options. In an explanation write "option b", never "the first option" or "all of the above".

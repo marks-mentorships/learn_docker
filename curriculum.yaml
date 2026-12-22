@@ -132,7 +132,7 @@ stages:
             - {type: run_script}
             - {type: inspect, object: dlearn-keep, format: "{{.State.Status}}", expect: "^exited$", message: "dlearn-keep must be stopped but still exist."}
             - {type: absent, object: dlearn-old, message: "dlearn-old still exists. Remove it. A running container must be stopped first, or removed with force."}
-            - {type: inspect, object: dlearn-paused, format: '{{.State.Status}} {{index .Config.Labels "made-by"}}', expect: "^running setup$", message: "dlearn-paused must be running again. Start the container that exists, do not make a new one."}
+            - {type: inspect, object: dlearn-paused, format: '{{.State.Status}} {{index .Config.Labels "made-by"}}', expect: "^running setup$", message: "dlearn-paused must be running. Start the container that exists, do not make a new one."}
 
   - id: stage_2_look_inside
     title: "Stage 2 — Look inside: logs, exec, inspect"
@@ -498,8 +498,8 @@ stages:
             - {type: file_matches, reject: "learn-docker", message: "The password learn-docker is still in compose.yaml."}
             - {type: file_matches, name: "required variable", expect: "POSTGRES_PASSWORD: ?[\"']?\\$\\{POSTGRES_PASSWORD:?\\?", message: "Make POSTGRES_PASSWORD required: the form is ${NAME:?message}."}
             - {type: compose_config, name: "password comes from the variable", set: {POSTGRES_PASSWORD: check-value}, path: services/db/environment/POSTGRES_PASSWORD, expect: "^check-value$", message: "compose config does not use the variable POSTGRES_PASSWORD."}
-            - {type: compose_config, name: "default port", path: services/db/ports/0/published, expect: "^15432$", message: "Without DB_PORT the host port must be 15432."}
-            - {type: compose_config, name: "port from DB_PORT", set: {DB_PORT: "15999"}, path: services/db/ports/0/published, expect: "^15999$", message: "DB_PORT=15999 must change the host port."}
+            - {type: compose_config, name: "default port", set: {POSTGRES_PASSWORD: check-value}, path: services/db/ports/0/published, expect: "^15432$", message: "Without DB_PORT the host port must be 15432."}
+            - {type: compose_config, name: "port from DB_PORT", set: {POSTGRES_PASSWORD: check-value, DB_PORT: "15999"}, path: services/db/ports/0/published, expect: "^15999$", message: "DB_PORT=15999 must change the host port."}
 
   - id: stage_7_health
     title: "Stage 7 — Healthchecks and a full stack"
@@ -570,6 +570,7 @@ stages:
         quiz:     quiz/stage7.yaml
         verifier: docker
         docker_checks:
+          clean_files: [site/index.html]
           steps:
             - {type: prepare, script: setup.sh}
             - {type: run_script}
@@ -624,7 +625,7 @@ stages:
           steps:
             - {type: compose_up}
             - {type: http, name: "site on 18088", url: "http://127.0.0.1:18088/", within: 15, expect: "Welcome to nginx!", message: "site must answer on http://localhost:18088."}
-            - {type: http, name: "docs on 18089", url: "http://127.0.0.1:18089/", within: 15, expect: "Welcome to nginx!", message: "docs must answer on http://localhost:18089. Change the number on the left."}
+            - {type: http, name: "docs on 18089", url: "http://127.0.0.1:18089/", within: 15, expect: "Welcome to nginx!", message: "docs must answer on http://localhost:18089. Change the computer's port, the middle number."}
 
       - id: wrong_host
         title: "Connection refused"

@@ -8,4 +8,4 @@ Compose reads `${NAME}`. Two extra signs after the name give a default or an err
 
 ## Hint 3
 
-`POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}`. The port line is the old one with `15432` on the left replaced by `${DB_PORT:-15432}`.
+`POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}`. The port line is the old one with `15432` replaced by `${DB_PORT:-15432}`.

@@ -30,7 +30,7 @@ You do not need to know Docker.
 - **Mac**, or **Windows with WSL** (Ubuntu)
 - **git**
 - **Docker**, running, with Engine 24 or newer and Compose 2.20 or newer. [Docker Desktop](https://docs.docker.com/get-started/get-docker/) has both. On Windows, turn on its WSL integration for Ubuntu. Stage 0 helps you check.
-- About **3 GB** of free disk space, and internet for the first downloads (about 180 MB of images)
+- About **3 GB** of free disk space, and internet for the first downloads (about 200 MB of images)
 - Ports **15432**, **18088** and **18089** free on your computer
 - **uv**, the tool that installs Python packages. Check with `uv --version`. If it is missing:
 
@@ -113,6 +113,8 @@ docker-learn cleanup
 | 8: When a container will not start | 1 | 6 |
 | 9: Clean up and read bigger stacks | 2 | 3 |
 | **Total: 58 items** | **20** | **38** |
+
+Each stage ends with a short quiz: 79 questions in total.
 
 ## Where it sits in the learning path
 
