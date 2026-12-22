@@ -1,0 +1,113 @@
+topic: stage8_debug
+questions:
+  - id: stage8_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "A container you started an hour ago no longer answers. What do you run first?"
+    options:
+      a: "`docker ps -a`, to see whether it runs and how it ended"
+      b: "`docker rm` and then `docker run`, to get a fresh one that works"
+      c: "`docker build` again, in case the image is out of date"
+      d: "`docker ps`, which lists every container that ever ran on your computer"
+    answer: a
+    explanation: |
+      State comes first. `-a` also lists stopped containers, and the STATUS column shows the exit code. Plain `docker ps` hides them, and removing the container throws away its logs.
+    related_item: debug_method
+
+  - id: stage8_02
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A container from a python image stops at once. You want to see which files are in its working folder. What do you run?"
+    options:
+      a: "`docker exec -it` on the stopped container, with `ls` as the command"
+      b: "`docker run --rm -it` with the image name and `sh` at the end"
+      c: "`docker logs` with the container name, which prints the folder"
+      d: "`docker compose config`, which lists the files in the image"
+    answer: b
+    explanation: |
+      `docker exec` needs a running container. A new container from the same image with `sh` in place of the normal command lets you look around with `pwd` and `ls`.
+    related_item: wrong_command
+
+  - id: stage8_03
+    difficulty: medium
+    type: multiple_choice
+    prompt: "`docker compose ps -a` shows `db` as Exited and `api` as Created. Where do you start reading?"
+    options:
+      a: "The logs of `api`, because it is the service that people actually open"
+      b: "The last line of the whole output of `docker compose logs`"
+      c: "The logs of `db`, and the first error in them"
+      d: "The Dockerfile of `api`, line by line"
+    answer: c
+    explanation: |
+      `api` never started, so it has nothing in its logs. It is waiting for `db`. Fix the service that fails first; later errors are often caused by it.
+    related_item: broken_stack
+
+  - id: stage8_04
+    difficulty: easy
+    type: multiple_choice
+    prompt: "`up` fails with `port is already allocated` for the line `127.0.0.1:18088:80`. What do you change?"
+    options:
+      a: "The `80`, because two containers cannot both use it inside"
+      b: "The `127.0.0.1`, so that the port is open to your whole network"
+      c: "The service name, so that Docker sees a new service"
+      d: "The `18088`, the port on your computer"
+    answer: d
+    explanation: |
+      Each container has its own network, so many can use port 80 inside. A port on your computer can be taken only once.
+    related_item: port_clash
+
+  - id: stage8_05
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A loader in a container says `Connection refused` to `127.0.0.1` port 5432. The database runs in another service of the same stack. Why?"
+    options:
+      a: "Inside the loader, `127.0.0.1` is the loader itself"
+      b: "The database port must be published to your computer first"
+      c: "The password is wrong, so the database refuses the loader"
+      d: "Containers can only talk to each other through your computer"
+    answer: a
+    explanation: |
+      `localhost` and `127.0.0.1` mean the container you are in. Use the service name of the database as the host. No published port is needed, and a wrong password gives `password authentication failed`.
+    related_item: wrong_host
+
+  - id: stage8_06
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A job ends with exit code 137 and no error in its logs. How do you find out whether it ran out of memory?"
+    options:
+      a: "Nothing to check, because code 137 always means out of memory"
+      b: "Read `OOMKilled` with `docker inspect`"
+      c: "Search the logs again for the word `memory`, further up in the output"
+      d: "Look at the size of the image with `docker images`"
+    answer: b
+    explanation: |
+      137 means the process was killed from outside. `docker kill` gives 137 too. `OOMKilled` is true only when memory was the reason, and the killed program cannot log it.
+    related_item: out_of_memory
+
+  - id: stage8_07
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A variable in your `compose.yaml` does not seem to have the value you expect. What does `docker compose config` show you?"
+    options:
+      a: "The logs of every service, merged in the order of their times"
+      b: "The exit code of each container in the stack"
+      c: "The file as Compose reads it, with the values filled in"
+      d: "The files that are inside each image"
+    answer: c
+    explanation: |
+      `docker compose config` prints the file after Compose has read it. It also reports YAML mistakes. It does not show what happened at run time; for that use `ps -a` and `logs`.
+    related_item: broken_stack
+
+  - id: stage8_08
+    difficulty: medium
+    type: multiple_choice
+    prompt: "Postgres starts in Compose and `ps -a` shows it as Exited with code 1. You have not looked further. What is the next step?"
+    options:
+      a: "Add `trust` to the settings so that no password is needed"
+      b: "Run `docker compose down -v` and start the stack one more time"
+      c: "Open a shell in the stopped container with `docker exec`"
+      d: "Read `docker compose logs db`"
+    answer: d
+    explanation: |
+      After the state come the logs. Postgres says there why it stopped, for example that no password was set. Changing things before reading them is guessing.
+    related_item: missing_env

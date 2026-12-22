@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>A method for broken containers</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>A method for broken containers</h1>
+<p>It is Monday. An opens the terminal and a container that worked on Friday is not there. Do not guess and do not change five things at once. Go through four steps, in order: <strong>state</strong>, <strong>logs</strong>, <strong>settings</strong>, <strong>look inside</strong>. Then change one thing and try again.</p>
+<p><img alt="A flowchart. Step 1, state: Created means read the error from run or up. Exited, Restarting or unhealthy leads to step 2, logs. Exit code 127 means a wrong command, 137 means check OOMKilled. Step 3 is settings, step 4 is look inside. Then change one thing and try again." src="../../images/stage8/debug_method/01_four_steps.png" /></p>
+<h2>Step 1: state</h2>
+<pre><code class="language-bash">docker ps -a
+docker compose ps -a
+</code></pre>
+<p><code>-a</code> also lists containers that are not running. Read the <code>STATUS</code> column.</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+<th>Next</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Created</code></td>
+<td>it never started</td>
+<td>read the error that <code>run</code> or <code>up</code> printed</td>
+</tr>
+<tr>
+<td><code>Exited (1)</code></td>
+<td>the main process ended, with this exit code</td>
+<td>logs</td>
+</tr>
+<tr>
+<td><code>Restarting (1)</code></td>
+<td>a restart policy starts it again and again</td>
+<td>logs</td>
+</tr>
+<tr>
+<td><code>Up ... (unhealthy)</code></td>
+<td>it runs, but the healthcheck fails</td>
+<td>the healthcheck</td>
+</tr>
+<tr>
+<td><code>Up</code></td>
+<td>it runs</td>
+<td>logs, then the port</td>
+</tr>
+</tbody>
+</table>
+<p>A <code>Created</code> container has empty logs, because no program ran. The error is also kept here:</p>
+<pre><code class="language-bash">docker inspect --format '{{.State.Error}}' NAME
+</code></pre>
+<p>For an unhealthy container, the service log may say nothing. Read what the healthcheck itself got:</p>
+<pre><code class="language-bash">docker inspect --format '{{json .State.Health}}' NAME
+</code></pre>
+<p>Look for <code>"Output"</code>, for example <code>127.0.0.1:6000 - no response</code>.</p>
+<h2>Step 2: logs</h2>
+<pre><code class="language-bash">docker logs NAME
+docker compose logs SERVICE
+</code></pre>
+<p>Start at the <strong>first</strong> error. Later errors are often caused by it. In a Python traceback, the <strong>last</strong> line names the error.</p>
+<p>In a stack, fix the service that fails first. A service that waits for it stays in <code>Created</code> and has nothing to tell you.</p>
+<h2>Step 3: settings</h2>
+<p>Is the value what you think it is? <code>docker inspect</code> shows what one container really got. <code>docker compose config</code> shows the whole file as Compose reads it: it finds YAML mistakes, and it shows ports, variables and healthchecks.</p>
+<p>If a container runs but the page does not answer, compare two numbers: the <strong>right</strong> side of the <code>ports</code> line, and the port the program says it listens on in its log. <code>curl</code> often says <code>Empty reply from server</code> when they differ.</p>
+<h2>Step 4: look inside</h2>
+<pre><code class="language-bash">docker exec -it NAME sh                        # it is running
+docker run --rm -it IMAGE sh                   # it stops at once
+docker run --rm -it --entrypoint sh IMAGE      # the image has an ENTRYPOINT
+</code></pre>
+<p>Then <code>pwd</code> and <code>ls</code> show the folder you are in and the files that are there.</p>
+<h2>Messages and meanings</h2>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>port is already allocated</code> or <code>address already in use</code></td>
+<td>the port on your computer is taken: change the <strong>left</strong> number</td>
+</tr>
+<tr>
+<td><code>not found</code> after an image name</td>
+<td>no such image or tag</td>
+</tr>
+<tr>
+<td><code>executable file not found in $PATH</code> (code 127)</td>
+<td>the command is not in the image</td>
+</tr>
+<tr>
+<td><code>can't open file '/app/reports.py'</code></td>
+<td>wrong file name, folder or <code>WORKDIR</code></td>
+</tr>
+<tr>
+<td><code>Connection refused</code> to <code>127.0.0.1</code></td>
+<td><code>localhost</code> in a container is the container itself</td>
+</tr>
+<tr>
+<td><code>could not translate host name</code> or <code>failed to resolve host</code></td>
+<td>wrong service name, or not on the same network</td>
+</tr>
+<tr>
+<td><code>password authentication failed</code></td>
+<td>the two passwords differ, or an old volume keeps the old one</td>
+</tr>
+<tr>
+<td>exit code 137 and no error</td>
+<td>often out of memory: check <code>OOMKilled</code></td>
+</tr>
+</tbody>
+</table>
+<p>A program that is not Docker may also hold your port, and you may get no error at all. The page you open is then the other program&rsquo;s page.</p>
+<h2>Worked example</h2>
+<p>A container should print a report. It does not.</p>
+<pre><code class="language-bash">docker run -d --name dlearn-report python:3.13.18-slim-bookworm python -c 'import os; city = os.environ[&quot;CITY&quot;]; print(&quot;report for&quot;, city)'
+docker ps -a --filter name=dlearn-report
+</code></pre>
+<pre><code class="language-text">CONTAINER ID   IMAGE                          COMMAND                  CREATED         STATUS                    PORTS     NAMES
+0cdf42998d05   python:3.13.18-slim-bookworm   &quot;python -c 'import o…&quot;   3 seconds ago   Exited (1) 1 second ago             dlearn-report
+</code></pre>
+<p>It started and ended with code 1. Your id and times will differ. Read the logs:</p>
+<pre><code class="language-bash">docker logs dlearn-report
+</code></pre>
+<pre><code class="language-text">Traceback (most recent call last):
+  File &quot;&lt;string&gt;&quot;, line 1, in &lt;module&gt;
+...
+KeyError: 'CITY'
+</code></pre>
+<p>The program wants a variable named <code>CITY</code>. Check what the container got:</p>
+<pre><code class="language-bash">docker inspect --format '{{.Config.Env}}' dlearn-report
+</code></pre>
+<pre><code class="language-text">[PATH=/usr/local/bin:... LANG=C.UTF-8 ... PYTHON_VERSION=3.13.18 ...]
+</code></pre>
+<p>There is no <code>CITY</code>. That is the cause. A container keeps its settings, so remove it and run a new one:</p>
+<pre><code class="language-bash">docker rm dlearn-report
+docker run --rm -e CITY=Hanoi python:3.13.18-slim-bookworm python -c 'import os; city = os.environ[&quot;CITY&quot;]; print(&quot;report for&quot;, city)'
+</code></pre>
+<pre><code class="language-text">report for Hanoi
+</code></pre>
+<h2>Memory</h2>
+<p>A container can have a memory limit, set with <code>--memory</code>. A process that goes over it is killed from outside, so it cannot log anything. The log just stops.</p>
+<pre><code class="language-bash">docker inspect --format '{{.State.ExitCode}} {{.State.OOMKilled}} {{.HostConfig.Memory}}' NAME
+</code></pre>
+<pre><code class="language-text">137 true 134217728
+</code></pre>
+<p><strong>OOM</strong> means out of memory. The last number is the limit in bytes: divide by 1024 twice to get megabytes (here 128). Code 137 alone is not proof. <code>docker kill</code> gives 137 too, with <code>OOMKilled</code> false.</p>
+<p>On Mac and Windows, containers also share the memory of one virtual machine:</p>
+<ul>
+<li><strong>Mac:</strong> Docker Desktop, Settings, Resources.</li>
+<li><strong>WSL:</strong> the <code>.wslconfig</code> file in your Windows user folder sets the limit for WSL 2.</li>
+</ul>
+<p>You will meet this again with Spark.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>Using <code>docker ps</code> without <code>-a</code>, so the dead container is invisible.</li>
+<li>Changing the file before reading the logs.</li>
+<li>Changing several things at once. You do not learn which one helped.</li>
+<li>Editing <code>compose.yaml</code> and not running <code>docker compose up -d</code> again. After a code change, add <code>--build</code>.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>
