@@ -1,0 +1,113 @@
+topic: stage3
+questions:
+  - id: stage3_01
+    difficulty: medium
+    type: multiple_choice
+    prompt: "You run `docker run -d -p 127.0.0.1:18089:8000 ...`. Which address opens the program?"
+    options:
+      a: "`http://localhost:8000`"
+      b: "`http://localhost:18089`"
+      c: "`http://localhost:80`"
+      d: "None until you add EXPOSE"
+    answer: b
+    explanation: |
+      `-p` reads address, port on your computer, port in the container. Your browser uses 18089, and Docker passes it to 8000.
+    related_item: publish_port
+
+  - id: stage3_02
+    difficulty: medium
+    type: multiple_choice
+    prompt: "An starts a database with `-p 127.0.0.1:15432:5432` on cafe Wi-Fi. What does `127.0.0.1` do?"
+    options:
+      a: "It encrypts the traffic to the database"
+      b: "It asks for a password on every login"
+      c: "It lets only her own computer connect"
+      d: "It hides the container from `docker ps`"
+    answer: c
+    explanation: |
+      `127.0.0.1` accepts connections from your own computer only. Without it, Docker listens on every network interface.
+    related_item: publish_port
+
+  - id: stage3_03
+    difficulty: easy
+    type: multiple_choice
+    prompt: "An image says `EXPOSE 80`. You run it without `-p`. Can your browser reach it on `localhost`?"
+    options:
+      a: "No, it is a note"
+      b: "Yes, on port 80"
+      c: "Yes, on a random free port"
+      d: "Only on Linux, on port 8080"
+    answer: a
+    explanation: |
+      `EXPOSE` documents the port and publishes nothing. Use `-p`.
+    related_item: publish_port
+
+  - id: stage3_04
+    difficulty: hard
+    type: multiple_choice
+    prompt: "A volume already holds a Postgres database. You start postgres on it with a new `POSTGRES_PASSWORD`. What is the result?"
+    options:
+      a: "The new password replaces the old one"
+      b: "Postgres deletes the data and starts over"
+      c: "The container stops with an error at once"
+      d: "The old password stays in use"
+    answer: d
+    explanation: |
+      The image reads these variables only when its data folder is empty. Its log says it is skipping initialization.
+    related_item: env_vars
+
+  - id: stage3_05
+    difficulty: medium
+    type: multiple_choice
+    prompt: "You edit `load.py` often and want the container to see each change. What do you use?"
+    options:
+      a: "A bind mount of the folder"
+      b: "A named volume for the code"
+      c: "An `EXPOSE` line"
+      d: "An environment variable"
+    answer: a
+    explanation: |
+      A bind mount shows your own folder in the container, so changes appear at once. A named volume is storage that Docker manages.
+    related_item: bind_mount
+
+  - id: stage3_06
+    difficulty: easy
+    type: multiple_choice
+    prompt: "You remove a postgres container with `docker rm -v`. Its data was in the named volume `dlearn-pgdata`. What is left?"
+    options:
+      a: "Nothing, `-v` deletes all the volumes"
+      b: "The volume and its data"
+      c: "The container, stopped"
+      d: "An empty volume with that name"
+    answer: b
+    explanation: |
+      `-v` removes only unnamed volumes. A named volume stays until you remove it with `docker volume rm`.
+    related_item: named_volume
+
+  - id: stage3_07
+    difficulty: easy
+    type: multiple_choice
+    prompt: "A container runs with `-v \"$PWD/data:/data:ro\"` and tries to write in `/data`. What happens?"
+    options:
+      a: "The file appears only on your computer"
+      b: "The file goes into the named volume"
+      c: "The write fails: read-only"
+      d: "Docker asks you to allow the write"
+    answer: c
+    explanation: |
+      `ro` means read-only. The program gets the error `Read-only file system`.
+    related_item: bind_mount
+
+  - id: stage3_08
+    difficulty: medium
+    type: multiple_choice
+    prompt: "On WSL, a container without `--user` writes a report into a bind mount. The image runs as root. What happens?"
+    options:
+      a: "The report is lost when the container ends"
+      b: "The report is owned by your own user"
+      c: "The write fails with a read-only error"
+      d: "The report is owned by root"
+    answer: d
+    explanation: |
+      Linux and WSL keep the owner number, so the file belongs to root. `--user "$(id -u):$(id -g)"` makes it yours.
+    related_item: file_owner

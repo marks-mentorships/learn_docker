@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ports and environment variables</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Ports and environment variables</h1>
+<p>An wants to open a web server from her browser and to set up a database with her own password. Both are settings you give <code>docker run</code>.</p>
+<h2>A container has its own network</h2>
+<p>nginx listens on port 80 inside its container. A <strong>port</strong> is a numbered door for network connections. That port 80 belongs to the container, not to your computer. So <code>localhost</code> on your computer does not lead to it.</p>
+<h2>Publish a port</h2>
+<p>To <strong>publish</strong> a port is to connect a port on your computer to a port in the container. The flag is <code>-p</code>. Here a small Python web server listens on port 8000:</p>
+<pre><code>$ docker run -d --name dlearn-demo -p 127.0.0.1:18089:8000 python:3.13.18-slim-bookworm python -m http.server 8000
+</code></pre>
+<p>Read <code>127.0.0.1:18089:8000</code> from left to right:</p>
+<ul>
+<li><code>127.0.0.1</code>: the address on your computer that accepts connections</li>
+<li><code>18089</code>: the port on your computer</li>
+<li><code>8000</code>: the port in the container</li>
+</ul>
+<p><img alt="A browser on your computer connects to 127.0.0.1:18089. An arrow goes through to port 8000 in the container dlearn-demo. A second container has no published port and its door is closed." src="../../images/stage3/ports_and_env/01_published_port.png" /></p>
+<p>Ask the server for its page. It answers with a list of the container&rsquo;s files. These are the first lines:</p>
+<pre><code>$ curl -s http://localhost:18089 | head -8
+&lt;!DOCTYPE HTML&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;title&gt;Directory listing for /&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;Directory listing for /&lt;/h1&gt;
+</code></pre>
+<p><code>docker port</code> shows what is published:</p>
+<pre><code>$ docker port dlearn-demo
+8000/tcp -&gt; 127.0.0.1:18089
+</code></pre>
+<p>Only one container at a time can use a port on your computer. A second one fails with a long message that ends like this:</p>
+<pre><code>Bind for 127.0.0.1:18089 failed: port is already allocated
+</code></pre>
+<p>The second container still exists, in the state <code>Created</code>. Remove it with <code>docker rm</code> before you use its name again.</p>
+<h2>Why write 127.0.0.1</h2>
+<p><code>127.0.0.1</code> is the address that only your own computer can use. Leave it out, as in <code>-p 18089:8000</code>, and Docker listens on every network interface:</p>
+<pre><code>8000/tcp -&gt; 0.0.0.0:18089
+8000/tcp -&gt; [::]:18089
+</code></pre>
+<p>Other people on the same Wi-Fi may then reach your server, or your database. Use <code>127.0.0.1</code> for local work.</p>
+<h2>EXPOSE publishes nothing</h2>
+<p>An image can carry a note called <code>EXPOSE</code>. It says which port the program listens on. The nginx image has one for port 80. A container from it, started without <code>-p</code>, shows <code>80/tcp</code> under PORTS in <code>docker ps</code>, with no address in front. <code>docker port</code> prints nothing for it. You still need <code>-p</code>.</p>
+<h2>Environment variables</h2>
+<p>An <strong>environment variable</strong> is a named value that a program can read. Set one with <code>-e NAME=value</code>:</p>
+<pre><code>$ docker run --rm -e CITY=Hanoi -e NIGHTS=2 alpine:3.25.1 sh -c 'echo $CITY $NIGHTS'
+Hanoi 2
+</code></pre>
+<p>For many values, write them in a file, one <code>NAME=value</code> per line, and pass it with <code>--env-file</code>. Here <code>app.env</code> holds two lines:</p>
+<pre><code>CITY=Hoi An
+GREETING=&quot;hello&quot;
+</code></pre>
+<pre><code>$ docker run --rm --env-file app.env alpine:3.25.1 env
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+HOSTNAME=67330611dff9
+CITY=Hoi An
+GREETING=&quot;hello&quot;
+HOME=/root
+</code></pre>
+<p>The quotes became part of the value. Do not quote values in this file. Your <code>HOSTNAME</code> differs.</p>
+<h2>The postgres variables</h2>
+<p>The postgres image reads <code>POSTGRES_USER</code>, <code>POSTGRES_PASSWORD</code> and <code>POSTGRES_DB</code>. It reads them only when its data folder is empty, which means on the first start. If the folder already holds a database, the log says so and the new values are ignored:</p>
+<pre><code>PostgreSQL Database directory appears to contain a database; Skipping initialization
+</code></pre>
+<p>To start again with other values, remove the container and its data: <code>docker rm -f -v NAME</code>. The <code>-v</code> also removes the unnamed storage that was made for this container. It does not remove a named volume. The next lesson explains volumes.</p>
+<h2>These values are not secret</h2>
+<p>Anyone who can run <code>docker inspect</code> can read them:</p>
+<pre><code>$ docker run -d --name dlearn-env -e CITY=Hanoi nginx:1.30.9-alpine
+$ docker inspect --format '{{json .Config.Env}}' dlearn-env
+[&quot;CITY=Hanoi&quot;,&quot;PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin&quot;,&quot;NGINX_VERSION=1.30.9&quot;, ...]
+</code></pre>
+<p>That is fine for a password on your own computer. It is not fine for a real secret.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>Swapping the two ports. Your computer&rsquo;s port comes first.</li>
+<li>Leaving out <code>127.0.0.1</code>.</li>
+<li>Writing <code>-p</code> or <code>-e</code> after the image name. Everything after the image is the command for the container.</li>
+<li>Writing spaces around <code>=</code> in <code>-e NAME=value</code>.</li>
+<li>Changing <code>POSTGRES_PASSWORD</code> and expecting an existing database to change.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>

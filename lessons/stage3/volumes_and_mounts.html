@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Volumes and bind mounts</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Volumes and bind mounts</h1>
+<p>An loads bookings into a database, removes the container, and the bookings are gone. This page shows where to keep files so that they stay.</p>
+<h2>What disappears</h2>
+<p>A container writes its changes into a thin layer of its own. <code>docker rm</code> removes that layer. Write a file in one container, then look for it in a new one:</p>
+<pre><code>$ docker run --rm alpine:3.25.1 sh -c 'echo hi &gt; /x; ls /x'
+/x
+$ docker run --rm alpine:3.25.1 ls /x
+ls: /x: No such file or directory
+</code></pre>
+<p><code>--rm</code> removes each container when it ends, and the file goes with it.</p>
+<p><img alt="A container with three storage places. Its own layer is crossed out: removed by docker rm. A bind mount points to a folder on your computer. A named volume sits in a box that Docker manages." src="../../images/stage3/volumes_and_mounts/01_three_places.png" /></p>
+<h2>Bind mount: your folder in the container</h2>
+<p>A <strong>bind mount</strong> makes a folder of yours appear inside the container. Use it for code and input files. The flag is <code>-v YOUR_FOLDER:CONTAINER_FOLDER</code>. A third part, <code>ro</code>, makes it read-only. Here <code>scripts/</code> holds one file, <code>hello.py</code>:</p>
+<pre><code>$ docker run --rm -v &quot;$PWD/scripts:/work:ro&quot; python:3.13.18-slim-bookworm python /work/hello.py
+hello from your folder
+$ docker run --rm -v &quot;$PWD/scripts:/work:ro&quot; alpine:3.25.1 touch /work/new.txt
+touch: /work/new.txt: Read-only file system
+</code></pre>
+<ul>
+<li><code>$PWD</code> is the folder you are in. The quotes keep a path with spaces in one piece.</li>
+<li><code>/work</code> is where the folder appears in the container.</li>
+<li><code>ro</code> means the container can read but not change.</li>
+</ul>
+<h2>Named volume: storage that Docker manages</h2>
+<p>A <strong>named volume</strong> is storage that Docker keeps for you, under a name you choose. Use it for database files. It stays when the container goes.</p>
+<pre><code>$ docker volume create dlearn-notes
+dlearn-notes
+$ docker run --rm -v dlearn-notes:/notes alpine:3.25.1 sh -c 'echo call Linh &gt; /notes/a.txt'
+$ docker run --rm -v dlearn-notes:/notes alpine:3.25.1 cat /notes/a.txt
+call Linh
+$ docker volume rm dlearn-notes
+dlearn-notes
+</code></pre>
+<p>Two containers, one volume. The second reads what the first wrote. <code>docker volume rm</code> deletes the volume and its data.</p>
+<p>You can skip <code>docker volume create</code>: <code>docker run</code> makes a missing volume by itself. <code>docker rm -v</code> removes a container and its unnamed volumes. A named volume stays.</p>
+<h2>The left side decides</h2>
+<ul>
+<li>A path, such as <code>/Users/an/data</code> or <code>./data</code>, is a bind mount.</li>
+<li>A plain name, such as <code>data</code>, is a named volume. It does not show your folder <code>data</code>.</li>
+</ul>
+<p>A typo in a path is easy to miss. With <code>-v</code>, Docker creates the missing folder, empty, and carries on. The longer flag <code>--mount</code> stops with an error instead:</p>
+<pre><code>$ docker run --rm --mount type=bind,source=&quot;$PWD/scrpts&quot;,target=/work alpine:3.25.1 ls /work
+docker: Error response from daemon: invalid mount config for type &quot;bind&quot;: bind source path does not exist: /Users/an/scrpts
+</code></pre>
+<p>On WSL the path starts with <code>/home/an</code>.</p>
+<h2>Postgres and its folder</h2>
+<p>Postgres 17, the version in this course, keeps its data in <code>/var/lib/postgresql/data</code>. Images from version 18 on expect the volume at <code>/var/lib/postgresql</code>. When you change the major version, read the image&rsquo;s page first.</p>
+<h2>Who owns the files</h2>
+<p>Many images run as <strong>root</strong>, the administrator user:</p>
+<pre><code>$ docker run --rm alpine:3.25.1 id
+uid=0(root) gid=0(root) groups=0(root),0(root),1(bin),2(daemon),3(sys),4(adm),6(disk),10(wheel),11(floppy),20(dialout),26(tape),27(video)
+</code></pre>
+<p><strong>WSL:</strong> a file that root writes into a bind mount belongs to root. You cannot edit it without <code>sudo</code>. Linux does the same.</p>
+<p><strong>Mac:</strong> Docker Desktop and OrbStack give the file to you, so you do not see the problem. A script you share must still work on Linux.</p>
+<p>The fix is <code>--user</code>, with your user number and your group number:</p>
+<pre><code>$ docker run --rm --user &quot;$(id -u):$(id -g)&quot; alpine:3.25.1 id
+uid=501 gid=20(dialout) groups=20(dialout)
+</code></pre>
+<p><code>id -u</code> and <code>id -g</code> print your numbers. Yours may differ. The name after <code>gid</code> comes from the image, so ignore it. Airflow&rsquo;s <code>AIRFLOW_UID</code> setting solves the same problem.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>Writing <code>-v data:/data</code> and expecting your folder <code>data</code>. Write <code>"$PWD/data:/data"</code>.</li>
+<li>Forgetting the quotes around a path with <code>$PWD</code>.</li>
+<li>Keeping database files only in the container&rsquo;s own layer.</li>
+<li>Mounting a Postgres 17 volume at the wrong folder. The data then goes elsewhere.</li>
+<li>Typing your user number by hand. It differs on other computers.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>
