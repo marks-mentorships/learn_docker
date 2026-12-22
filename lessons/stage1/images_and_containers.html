@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Images and containers</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Images and containers</h1>
+<p>Two words carry most of Docker. An <strong>image</strong> is a packaged set of files: a small Linux system, a program and its packages. A <strong>container</strong> is one run of an image.</p>
+<h2>One image, many containers</h2>
+<p>An image does not change when you run it. Each container gets its own name, its own files and its own state. When a container writes a file, it writes into its own thin layer on top of the image. The other containers do not see that file.</p>
+<p>So An can start three containers from one <code>python</code> image, break one, remove it and start again. The image stays as it was.</p>
+<p><img alt="One nginx image on the left. Three containers made from it on the right, named dlearn-a, dlearn-b and dlearn-c, each with its own thin layer of changes on top of the same image." src="../../images/stage1/images_and_containers/01_one_image_three_containers.png" /></p>
+<h2>Read an image name</h2>
+<pre><code class="language-text">python:3.13.18-slim-bookworm
+</code></pre>
+<ul>
+<li><code>python</code> is the <strong>repository</strong>: the name of a family of images.</li>
+<li><code>3.13.18-slim-bookworm</code> is the <strong>tag</strong>: one member of that family.</li>
+</ul>
+<p>If you write no tag, Docker uses the tag <code>latest</code>. <code>latest</code> is only a name. Its publisher can move it to a newer image at any time, so the same command can give you a different version next month. Write the full tag, so that your computer and Tuan&rsquo;s computer run the same thing.</p>
+<p>When you run an image that is not on your computer yet, Docker downloads it first.</p>
+<h2>Take apart docker run</h2>
+<pre><code class="language-text">docker run --rm --name dlearn-hello alpine:3.25.1 echo hello from alpine
+</code></pre>
+<p>It prints:</p>
+<pre><code class="language-text">hello from alpine
+</code></pre>
+<ul>
+<li><code>docker run</code> makes a new container and starts it.</li>
+<li><code>--rm</code> and <code>--name dlearn-hello</code> are flags for Docker.</li>
+<li><code>alpine:3.25.1</code> is the image.</li>
+<li><code>echo hello from alpine</code> is the command that runs inside the container.</li>
+</ul>
+<p><strong>Flags for Docker go before the image. Words after the image go to the container.</strong> Put a flag after the image and Docker does not read it. Here <code>--rm</code> is only a word that <code>echo</code> prints:</p>
+<pre><code class="language-text">$ docker run --name dlearn-flag alpine:3.25.1 echo --rm
+--rm
+</code></pre>
+<p>This container was not removed. Remove it with <code>docker rm dlearn-flag</code>.</p>
+<h2>Three flags you will use often</h2>
+<ul>
+<li><code>-d</code> (detached) runs the container in the background. It prints the container&rsquo;s id and gives you your terminal back. Without it, a web server keeps your terminal until you stop it.</li>
+<li><code>--rm</code> removes the container when it ends.</li>
+<li><code>-it</code> gives you a terminal inside the container. Type <code>exit</code> to leave.</li>
+</ul>
+<pre><code class="language-text">$ docker run --rm -it --name dlearn-shell alpine:3.25.1 sh
+/ # hostname
+0948d2509f39
+/ # exit
+</code></pre>
+<p><code>/ #</code> is the prompt inside the container. The name it prints is the container&rsquo;s id, so yours differs.</p>
+<h2>See what you have</h2>
+<p>Start two containers from one nginx image. Each <code>docker run</code> prints a long id, different on every computer.</p>
+<pre><code class="language-bash">docker run -d --name dlearn-a nginx:1.30.9-alpine
+docker run -d --name dlearn-b nginx:1.30.9-alpine
+docker ps --filter name=dlearn-
+</code></pre>
+<pre><code class="language-text">CONTAINER ID   IMAGE                 COMMAND                  CREATED         STATUS         PORTS     NAMES
+96fbceb2cb40   nginx:1.30.9-alpine   &quot;/docker-entrypoint.…&quot;   2 seconds ago   Up 1 second    80/tcp    dlearn-b
+48c53f9adf88   nginx:1.30.9-alpine   &quot;/docker-entrypoint.…&quot;   3 seconds ago   Up 2 seconds   80/tcp    dlearn-a
+</code></pre>
+<ul>
+<li><code>docker ps</code> lists running containers.</li>
+<li><code>docker ps -a</code> lists stopped containers too.</li>
+<li><code>--filter name=dlearn-</code> shows only names that contain <code>dlearn-</code>.</li>
+</ul>
+<p><code>docker images</code> lists the images on your computer. Give it a name to see one:</p>
+<pre><code class="language-text">$ docker images nginx:1.30.9-alpine
+IMAGE                 ID             DISK USAGE   CONTENT SIZE   EXTRA
+nginx:1.30.9-alpine   83cc137be609        103MB         29.6MB   U
+</code></pre>
+<p><code>U</code> means that a container uses the image. Older Docker versions show other columns, and sizes differ between computers.</p>
+<h2>A name can be used once</h2>
+<p>Start <code>dlearn-a</code> again while it still exists:</p>
+<pre><code class="language-text">$ docker run -d --name dlearn-a nginx:1.30.9-alpine
+docker: Error response from daemon: Conflict. The container name &quot;/dlearn-a&quot; is already in use by container &quot;48c53f9adf88d827ea8da0477d6381a52c5c33653b9c60fcb16de65730cbce20&quot;. You have to remove (or rename) that container to be able to reuse that name.
+</code></pre>
+<p>Remove both containers. <code>-f</code> also removes a running one.</p>
+<pre><code class="language-bash">docker rm -f dlearn-a dlearn-b
+</code></pre>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>A flag after the image.</strong> <code>docker run nginx:1.30.9-alpine -d</code> gives <code>-d</code> to the container, not to Docker.</li>
+<li><strong>No tag.</strong> <code>nginx</code> means <code>nginx:latest</code>, which can change.</li>
+<li><strong>Forgetting <code>-d</code> for a server.</strong> Your terminal seems stuck. Press <code>Ctrl+C</code> to stop the server.</li>
+<li><strong>Reusing a name.</strong> Remove the old container first with <code>docker rm -f NAME</code>.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>

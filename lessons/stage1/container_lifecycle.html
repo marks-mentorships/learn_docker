@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The life of a container</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>The life of a container</h1>
+<p>A container is created, runs, and ends. When it ends it is still there until somebody removes it.</p>
+<h2>Three states</h2>
+<ul>
+<li><strong>Created:</strong> the container exists, but its program has not run.</li>
+<li><strong>Running:</strong> its program is running.</li>
+<li><strong>Exited:</strong> its program has ended.</li>
+</ul>
+<p><strong>Stopped is not removed.</strong> A stopped container keeps its name, its files and its logs until you run <code>docker rm</code>. <code>docker ps</code> hides it. <code>docker ps -a</code> shows it.</p>
+<p><img alt="State diagram. docker create makes a created container, docker start makes it running, docker stop or docker kill makes it exited, and docker start runs an exited one again. docker rm removes a created or exited container. The exited container still exists." src="../../images/stage1/container_lifecycle/01_states.png" /></p>
+<p><code>docker run</code> does two steps in one: <code>docker create</code>, then <code>docker start</code>.</p>
+<h2>The main process</h2>
+<p>The <strong>main process</strong> is the program that the container was started to run. A container lives as long as its main process. When that process ends, the container stops.</p>
+<p>That is why this container stops at once. The <code>alpine</code> image starts a shell, and a shell with no terminal and no input has nothing to do:</p>
+<pre><code class="language-bash">docker run -d --name dlearn-quick alpine:3.25.1
+docker ps -a --filter name=dlearn-quick
+</code></pre>
+<pre><code class="language-text">CONTAINER ID   IMAGE           COMMAND     CREATED         STATUS                    PORTS     NAMES
+065c37f6edc7   alpine:3.25.1   &quot;/bin/sh&quot;   2 seconds ago   Exited (0) 1 second ago             dlearn-quick
+</code></pre>
+<p>nginx stays up because it is a server: it waits for requests and does not end by itself.</p>
+<h2>Stop, start, remove</h2>
+<ul>
+<li><code>docker stop NAME</code> asks the main process to end (the signal SIGTERM). After 10 seconds it forces it (SIGKILL).</li>
+<li><code>docker kill NAME</code> forces it at once.</li>
+<li><code>docker start NAME</code> starts the same container again: same name, same files. It also works on a created container.</li>
+<li><code>docker rm NAME</code> removes a container that is not running. <code>docker rm -f NAME</code> kills it first.</li>
+</ul>
+<pre><code class="language-text">$ docker rm dlearn-b
+Error response from daemon: cannot remove container &quot;dlearn-b&quot;: container is running: stop the container before removing or force remove
+</code></pre>
+<p>nginx handles SIGTERM and stops in less than 1 second, with exit code 0. <code>sleep 600</code> as the main process is different. Linux ignores a signal for the main process when the program has no code for that signal. <code>sleep</code> has none, so Docker waits 10 seconds and then kills it. The exit code is 137.</p>
+<h2>Exit codes</h2>
+<p>When the main process ends, it leaves a number: the <strong>exit code</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Success</td>
+</tr>
+<tr>
+<td>1, 2</td>
+<td>The program reported an error itself</td>
+</tr>
+<tr>
+<td>126</td>
+<td>The command was found but could not be run</td>
+</tr>
+<tr>
+<td>127</td>
+<td>The command was not found</td>
+</tr>
+<tr>
+<td>137</td>
+<td>128 + 9: killed with SIGKILL</td>
+</tr>
+<tr>
+<td>143</td>
+<td>128 + 15: ended by SIGTERM</td>
+</tr>
+</tbody>
+</table>
+<p><code>docker ps -a</code> shows the code in the STATUS column. <code>docker inspect</code> prints only the value you ask for:</p>
+<pre><code class="language-bash">docker run --name dlearn-x alpine:3.25.1 sh -c 'exit 3'
+docker ps -a --filter name=dlearn-x
+docker inspect --format '{{.State.ExitCode}}' dlearn-x
+</code></pre>
+<pre><code class="language-text">CONTAINER ID   IMAGE           COMMAND            CREATED        STATUS                              PORTS     NAMES
+1122135cca92   alpine:3.25.1   &quot;sh -c 'exit 3'&quot;   1 second ago   Exited (3) Less than a second ago             dlearn-x
+3
+</code></pre>
+<p><code>sh -c 'exit 3'</code> asks a shell inside the container to end with code 3.</p>
+<h2>A command that never started</h2>
+<p>If the command does not exist in the image, the container is made but the program cannot start. Here <code>lsit</code> is a typing mistake for <code>ls</code>:</p>
+<pre><code class="language-bash">docker run --name dlearn-nf alpine:3.25.1 lsit
+</code></pre>
+<p>Docker prints a long error. It contains this:</p>
+<pre><code class="language-text">exec: &quot;lsit&quot;: executable file not found in $PATH
+</code></pre>
+<p>The container stays in the state <strong>Created</strong>. <code>docker ps -a</code> shows <code>Created</code> and no code. <code>docker inspect</code> still has it:</p>
+<pre><code class="language-text">$ docker inspect --format '{{.State.Status}} {{.State.ExitCode}}' dlearn-nf
+created 127
+</code></pre>
+<h2>Clean up</h2>
+<pre><code class="language-bash">docker rm -f dlearn-quick dlearn-x dlearn-nf
+</code></pre>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Thinking that stop removes.</strong> The name is still taken until <code>docker rm</code>.</li>
+<li><strong>Using <code>docker run</code> to restart.</strong> <code>docker run</code> makes a new container. <code>docker start</code> runs the one you have.</li>
+<li><strong>Looking only at <code>docker ps</code>.</strong> A container that crashed is not in that list. Add <code>-a</code>.</li>
+<li><strong>Reading 137 as a bug in your code.</strong> It says that something killed the process: <code>docker kill</code>, a <code>docker stop</code> that waited too long, or too little memory.</li>
+</ul>
+<p>Press <code>n</code> and do the exercise.</p>
+</body>
+</html>

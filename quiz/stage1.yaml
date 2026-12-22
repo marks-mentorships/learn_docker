@@ -1,0 +1,113 @@
+topic: stage1
+questions:
+  - id: stage1_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "An starts a container from the `nginx:1.30.9-alpine` image. Tuan wants two more from the same image on the same computer. What happens?"
+    options:
+      a: "Docker refuses until the first container is removed"
+      b: "Both start, if each gets a name that is not taken"
+      c: "Docker downloads one more copy of the image for each"
+      d: "All three containers share one set of changed files"
+    answer: b
+    explanation: |
+      One image can start many containers. Each has its own name and its own files, so option b is right. The image is stored once.
+    related_item: images_and_containers
+
+  - id: stage1_02
+    difficulty: easy
+    type: multiple_choice
+    prompt: "A script runs `docker run python python --version`, with no tag. Why is that a risk?"
+    options:
+      a: "Docker stops with an error because the tag is missing"
+      b: "Docker picks the oldest Python image that it can find"
+      c: "It means `latest`, which can change later"
+      d: "The container is removed before Python prints anything"
+    answer: c
+    explanation: |
+      No tag means `latest`. The publisher can move that name to a newer image, so write the full tag.
+    related_item: images_and_containers
+
+  - id: stage1_03
+    difficulty: medium
+    type: multiple_choice
+    prompt: "What does `docker run --name dlearn-q alpine:3.25.1 echo --rm` do?"
+    options:
+      a: "Prints `--rm` and keeps the stopped container"
+      b: "Prints nothing and removes the container at once"
+      c: "Prints `--rm` and then removes the container"
+      d: "Fails because `--rm` is in the wrong place"
+    answer: a
+    explanation: |
+      Words after the image go to the container. `echo` only prints `--rm`, and Docker never reads it as its own flag.
+    related_item: images_and_containers
+
+  - id: stage1_04
+    difficulty: easy
+    type: multiple_choice
+    prompt: "You want nginx to keep running while you type other commands in the same terminal. Which flag of `docker run` does that?"
+    options:
+      a: "`--rm`"
+      b: "`-it`"
+      c: "`--name`"
+      d: "`-d`"
+    answer: d
+    explanation: |
+      `-d` runs the container in the background and prints its id. `--rm` only removes the container after it ends.
+    related_item: run_detached
+
+  - id: stage1_05
+    difficulty: easy
+    type: multiple_choice
+    prompt: "A container crashed a minute ago. `docker ps` does not list it. Why?"
+    options:
+      a: "`docker ps` lists only running containers"
+      b: "Docker removes each container that crashes"
+      c: "The crash also removed the image it came from"
+      d: "Its name went back to Docker for reuse"
+    answer: a
+    explanation: |
+      The stopped container still exists with its name and logs. `docker ps -a` lists it.
+    related_item: container_lifecycle
+
+  - id: stage1_06
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A container ends with exit code 127. What is the most likely cause?"
+    options:
+      a: "Somebody ran `docker kill` on the container"
+      b: "The command was not found inside the image"
+      c: "The program finished all its work with success"
+      d: "The computer ran out of space for more images"
+    answer: b
+    explanation: |
+      127 means that the command was not found. A killed process gives 137, and success gives 0.
+    related_item: exit_codes
+
+  - id: stage1_07
+    difficulty: medium
+    type: multiple_choice
+    prompt: "You run `docker stop` on a container whose main process ignores SIGTERM. What happens?"
+    options:
+      a: "The command fails and the container keeps running"
+      b: "Docker removes the container together with its files"
+      c: "Docker kills it after 10 seconds, code 137"
+      d: "Docker waits until the program ends by itself"
+    answer: c
+    explanation: |
+      `docker stop` sends SIGTERM, waits 10 seconds, then sends SIGKILL. 137 is 128 + 9.
+    related_item: container_lifecycle
+
+  - id: stage1_08
+    difficulty: medium
+    type: multiple_choice
+    prompt: "`dlearn-db` is stopped. You need that same container, with its files, to run again. What do you type?"
+    options:
+      a: "`docker run dlearn-db`"
+      b: "`docker create dlearn-db`"
+      c: "`docker restore dlearn-db`"
+      d: "`docker start dlearn-db`"
+    answer: d
+    explanation: |
+      `docker start` runs an existing container again. `docker run` and `docker create` make a new container from an image.
+    related_item: stop_and_remove
