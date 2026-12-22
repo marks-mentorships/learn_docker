@@ -1,0 +1,732 @@
+# curriculum.yaml: Learn Docker.
+#
+# Every exercise is one file: a run.sh of docker commands, a Dockerfile, a .dockerignore,
+# a compose.yaml, or a facts.txt of answers. The docker verifier removes every object
+# named dlearn-*, runs the learner's file from a clean start, and inspects the result.
+# The step types under docker_checks are described in SPEC.md, "The verifier".
+
+requires:                       # checked by `docker-learn doctor`
+  python: "3.11"
+  uv: true
+  docker: true
+  ports: [15432, 18088, 18089]  # in use while a course container runs, which is expected
+  commands: [git, bash, curl]
+
+stages:
+
+  - id: stage_0_setup
+    title: "Stage 0 — Setup and orientation"
+    items:
+      - id: welcome
+        title: "What Docker is for"
+        type: lesson
+        file: lessons/stage0/welcome.html
+
+      - id: install_docker
+        title: "Install Docker and check it"
+        type: lesson
+        file: lessons/stage0/install_docker.html
+
+      - id: docker_ready
+        title: "Get Docker ready"
+        type: exercise
+        lesson:   lessons/stage0/install_docker.html
+        exercise: exercises/stage0/docker_ready/run.sh
+        original: originals/stage0/docker_ready/run.sh
+        hints:    hints/stage0/docker_ready.md
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: compose_version, min: [2, 20], message: "docker compose version must print 2.20 or newer. Update Docker Desktop or your engine."}
+            - {type: run_script}
+            - {type: inspect, kind: image, object: "python:3.13.18-slim-bookworm", format: "{{.Os}}", expect: "^linux$", message: "The python image is not on your computer. The loop must pull all four images."}
+            - {type: inspect, kind: image, object: "postgres:17.12-alpine", format: "{{.Os}}", expect: "^linux$", message: "The postgres image is not on your computer. The loop must pull all four images."}
+            - {type: inspect, kind: image, object: "nginx:1.30.9-alpine", format: "{{.Os}}", expect: "^linux$", message: "The nginx image is not on your computer. The loop must pull all four images."}
+            - {type: inspect, kind: image, object: "alpine:3.25.1", format: "{{.Os}}", expect: "^linux$", message: "The alpine image is not on your computer. The loop must pull all four images."}
+            - {type: inspect, object: dlearn-hello, format: "{{.State.Status}} {{.State.ExitCode}}", expect: "^exited 0$", message: "The container dlearn-hello did not run and finish. Start it with docker run."}
+            - {type: logs, object: dlearn-hello, expect: "^Hello from Docker!$", message: "dlearn-hello did not print its greeting. Use the image hello-world."}
+
+      - id: first_facts
+        title: "Where does a container run?"
+        type: exercise
+        lesson:   lessons/stage0/install_docker.html
+        exercise: exercises/stage0/first_facts/facts.txt
+        original: originals/stage0/first_facts/facts.txt
+        hints:    hints/stage0/first_facts.md
+        quiz:     quiz/stage0.yaml
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: facts, expect: {server_os: linux, python_image_distro: debian, alpine_image_distro: alpine, python_version: 3.13.18}}
+
+  - id: stage_1_run
+    title: "Stage 1 — Images and containers"
+    items:
+      - id: images_and_containers
+        title: "Images and containers"
+        type: lesson
+        file: lessons/stage1/images_and_containers.html
+
+      - id: run_one_off
+        title: "Run one command and leave nothing behind"
+        type: exercise
+        lesson:   lessons/stage1/images_and_containers.html
+        exercise: exercises/stage1/run_one_off/run.sh
+        original: originals/stage1/run_one_off/run.sh
+        hints:    hints/stage1/run_one_off.md
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: file_matches, expect: "docker (container )?run .*--name[ =]dlearn-once", message: "Write a docker run command with --name dlearn-once."}
+            - {type: run_script}
+            - {type: output, expect: "^Python 3\\.13\\.18$", message: "The script must print Python 3.13.18. Give python --version after the image name."}
+            - {type: absent, object: dlearn-once, message: "dlearn-once still exists. Add the flag that removes the container when it exits."}
+
+      - id: run_detached
+        title: "Keep a web server running"
+        type: exercise
+        lesson:   lessons/stage1/images_and_containers.html
+        exercise: exercises/stage1/run_detached/run.sh
+        original: originals/stage1/run_detached/run.sh
+        hints:    hints/stage1/run_detached.md
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: run_script}
+            - {type: inspect, object: dlearn-web, format: "{{.State.Running}} {{.Config.Image}}", expect: "^true nginx:1\\.30\\.9-alpine$", message: "dlearn-web must be running from the image nginx:1.30.9-alpine. Check docker ps -a."}
+
+      - id: container_lifecycle
+        title: "The life of a container"
+        type: lesson
+        file: lessons/stage1/container_lifecycle.html
+
+      - id: exit_codes
+        title: "Read four exit codes"
+        type: exercise
+        lesson:   lessons/stage1/container_lifecycle.html
+        exercise: exercises/stage1/exit_codes/facts.txt
+        original: originals/stage1/exit_codes/facts.txt
+        hints:    hints/stage1/exit_codes.md
+        given:    [setup.sh]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: facts, expect: {ok: 0, error: 2, killed: 137, notfound: 127}}
+
+      - id: stop_and_remove
+        title: "Stop one, remove one, start one"
+        type: exercise
+        lesson:   lessons/stage1/container_lifecycle.html
+        exercise: exercises/stage1/stop_and_remove/run.sh
+        original: originals/stage1/stop_and_remove/run.sh
+        hints:    hints/stage1/stop_and_remove.md
+        given:    [setup.sh]   # files the learner does not edit
+        quiz:     quiz/stage1.yaml
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: prepare, script: setup.sh}
+            - {type: run_script}
+            - {type: inspect, object: dlearn-keep, format: "{{.State.Status}}", expect: "^exited$", message: "dlearn-keep must be stopped but still exist."}
+            - {type: absent, object: dlearn-old, message: "dlearn-old still exists. Remove it. A running container must be stopped first, or removed with force."}
+            - {type: inspect, object: dlearn-paused, format: '{{.State.Status}} {{index .Config.Labels "made-by"}}', expect: "^running setup$", message: "dlearn-paused must be running again. Start the container that exists, do not make a new one."}
+
+  - id: stage_2_look_inside
+    title: "Stage 2 — Look inside: logs, exec, inspect"
+    items:
+      - id: logs_and_exec
+        title: "docker logs and docker exec"
+        type: lesson
+        file: lessons/stage2/logs_and_exec.html
+
+      - id: read_logs
+        title: "What went wrong in the load?"
+        type: exercise
+        lesson:   lessons/stage2/logs_and_exec.html
+        exercise: exercises/stage2/read_logs/facts.txt
+        original: originals/stage2/read_logs/facts.txt
+        hints:    hints/stage2/read_logs.md
+        given:    [load.py, setup.sh]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: facts, expect: {bad_booking: B0038, bad_value: three, rows_loaded: 37, exit_code: 1}}
+
+      - id: exec_inside
+        title: "Run commands in a running container"
+        type: exercise
+        lesson:   lessons/stage2/logs_and_exec.html
+        exercise: exercises/stage2/exec_inside/run.sh
+        original: originals/stage2/exec_inside/run.sh
+        hints:    hints/stage2/exec_inside.md
+        given:    [setup.sh]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: prepare, script: setup.sh}
+            - {type: file_matches, expect: "docker (container )?exec .*nginx -v", message: "Print the nginx version with docker exec dlearn-web nginx -v."}
+            - {type: run_script}
+            - {type: inspect, object: dlearn-web, format: '{{.State.Status}} {{index .Config.Labels "made-by"}}', expect: "^running setup$", message: "Use the container that setup.sh started. Do not replace it."}
+            - {type: exec, object: dlearn-web, cmd: [cat, /usr/share/nginx/html/health.txt], expect: "^ok$", message: "health.txt inside the container must hold the word ok. Quote the whole line after sh -c."}
+
+      - id: inspect_format
+        title: "docker inspect and --format"
+        type: lesson
+        file: lessons/stage2/inspect_format.html
+
+      - id: inspect_fields
+        title: "Ask Docker three exact questions"
+        type: exercise
+        lesson:   lessons/stage2/inspect_format.html
+        exercise: exercises/stage2/inspect_fields/run.sh
+        original: originals/stage2/inspect_fields/run.sh
+        hints:    hints/stage2/inspect_fields.md
+        given:    [setup.sh]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: prepare, script: setup.sh}
+            - {type: run_script}
+            - {type: output, expect: "^restart=unless-stopped$", message: "restart is not right yet. Look under HostConfig, RestartPolicy."}
+            - {type: output, expect: "^memory=134217728$", message: "memory is not right yet. The limit is under HostConfig, in bytes."}
+            - {type: output, expect: "^workdir=/srv/api$", message: "workdir is not right yet. Look under Config."}
+
+      - id: copy_out
+        title: "Rescue a file from a stopped container"
+        type: exercise
+        lesson:   lessons/stage2/inspect_format.html
+        exercise: exercises/stage2/copy_out/run.sh
+        original: originals/stage2/copy_out/run.sh
+        hints:    hints/stage2/copy_out.md
+        given:    [setup.sh]   # files the learner does not edit
+        quiz:     quiz/stage2.yaml
+        verifier: docker
+        docker_checks:
+          clean_files: [summary.csv]
+          steps:
+            - {type: prepare, script: setup.sh}
+            - {type: run_script}
+            - {type: file_text, path: summary.csv, expect: "^Da Lat,58$", message: "summary.csv is not in the exercise folder yet. Copy /out/summary.csv out of dlearn-report."}
+
+  - id: stage_3_ports_env_volumes
+    title: "Stage 3 — Ports, environment and volumes"
+    items:
+      - id: ports_and_env
+        title: "Ports and environment variables"
+        type: lesson
+        file: lessons/stage3/ports_and_env.html
+
+      - id: publish_port
+        title: "Open a port to your browser"
+        type: exercise
+        lesson:   lessons/stage3/ports_and_env.html
+        exercise: exercises/stage3/publish_port/run.sh
+        original: originals/stage3/publish_port/run.sh
+        hints:    hints/stage3/publish_port.md
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: run_script}
+            - {type: inspect, object: dlearn-web, format: "{{json .HostConfig.PortBindings}}", expect: '"80/tcp":\[\{"HostIp":"127\.0\.0\.1","HostPort":"18088"\}\]', message: "Publish 127.0.0.1:18088 on your computer to port 80 in the container."}
+            - {type: http, url: "http://127.0.0.1:18088/", within: 15, expect: "Welcome to nginx!", message: "http://localhost:18088 does not answer with the nginx page."}
+
+      - id: env_vars
+        title: "Configure Postgres with variables"
+        type: exercise
+        lesson:   lessons/stage3/ports_and_env.html
+        exercise: exercises/stage3/env_vars/run.sh
+        original: originals/stage3/env_vars/run.sh
+        hints:    hints/stage3/env_vars.md
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: run_script}
+            - {type: inspect, object: dlearn-db, format: "{{range .Config.Env}}{{println .}}{{end}}", expect: "^POSTGRES_PASSWORD=learn-docker$", message: "Set POSTGRES_PASSWORD to learn-docker."}
+            - {type: sql, object: dlearn-db, user: homestay, db: bookings, within: 60, query: "select current_user || '@' || current_database()", expect: "^homestay@bookings$", message: "The user homestay cannot open the database bookings. Check POSTGRES_USER and POSTGRES_DB, and read docker logs dlearn-db."}
+
+      - id: volumes_and_mounts
+        title: "Volumes and bind mounts"
+        type: lesson
+        file: lessons/stage3/volumes_and_mounts.html
+
+      - id: bind_mount
+        title: "Let a container read your files"
+        type: exercise
+        lesson:   lessons/stage3/volumes_and_mounts.html
+        exercise: exercises/stage3/bind_mount/run.sh
+        original: originals/stage3/bind_mount/run.sh
+        hints:    hints/stage3/bind_mount.md
+        given:    [data/bookings.csv, data/count.py]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: run_script}
+            - {type: inspect, object: dlearn-count, format: "{{range .Mounts}}{{.Type}} {{.Destination}} rw={{.RW}}{{println}}{{end}}", expect: "^bind /data rw=false$", message: "Mount the data folder at /data as read-only. The option ro makes a mount read-only."}
+            - {type: logs, object: dlearn-count, expect: "^240 bookings$", message: "The container did not count 240 bookings. Read docker logs dlearn-count."}
+
+      - id: named_volume
+        title: "Keep the data when the container is gone"
+        type: exercise
+        lesson:   lessons/stage3/volumes_and_mounts.html
+        exercise: exercises/stage3/named_volume/run.sh
+        original: originals/stage3/named_volume/run.sh
+        hints:    hints/stage3/named_volume.md
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: run_script}
+            - {type: output, expect: "^3\\s*\\Z", message: "The second container does not see the three cities. Both containers need the same volume."}
+            - {type: absent, object: dlearn-db-1, message: "dlearn-db-1 must be gone. Keep the lines that stop and remove it."}
+            - {type: inspect, object: dlearn-db-2, format: "{{range .Mounts}}{{.Type}} {{.Name}} {{.Destination}}{{println}}{{end}}", expect: "^volume dlearn-pgdata /var/lib/postgresql/data$", message: "dlearn-db-2 must use the volume dlearn-pgdata at /var/lib/postgresql/data."}
+
+      - id: file_owner
+        title: "Write files you own"
+        type: exercise
+        lesson:   lessons/stage3/volumes_and_mounts.html
+        exercise: exercises/stage3/file_owner/run.sh
+        original: originals/stage3/file_owner/run.sh
+        hints:    hints/stage3/file_owner.md
+        quiz:     quiz/stage3.yaml
+        verifier: docker
+        docker_checks:
+          clean_files: [out]
+          steps:
+            - {type: file_matches, expect: 'id -u.*id -g', message: "Call id -u and id -g in the flag, so the script works on every computer."}
+            - {type: run_script}
+            - {type: inspect, object: dlearn-writer, format: "{{.Config.User}}", expect: "^{uid}:{gid}$", message: "The container did not run with your user and group number."}
+            - {type: file_text, path: out/report.txt, expect: "^written by user {uid}$", message: "out/report.txt was not written by your user."}
+
+  - id: stage_4_dockerfile
+    title: "Stage 4 — Write a Dockerfile"
+    items:
+      - id: dockerfile_basics
+        title: "Your first Dockerfile"
+        type: lesson
+        file: lessons/stage4/dockerfile_basics.html
+
+      - id: first_dockerfile
+        title: "Write your first Dockerfile"
+        type: exercise
+        lesson:   lessons/stage4/dockerfile_basics.html
+        exercise: exercises/stage4/first_dockerfile/Dockerfile
+        original: originals/stage4/first_dockerfile/Dockerfile
+        hints:    hints/stage4/first_dockerfile.md
+        given:    [bookings.csv, report.py]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: build, tag: dlearn-report}
+            - {type: inspect, kind: image, object: dlearn-report, format: "{{.Config.WorkingDir}} {{json .Config.Cmd}}", expect: '^/app \["python","report\.py"\]$', message: 'Set WORKDIR /app and CMD ["python", "report.py"].'}
+            - {type: image_run, image: dlearn-report, expect: "^Hanoi,44,154,83500000$", message: "The container does not print the report. Run docker run --rm dlearn-report and read the output."}
+
+      - id: install_dependency
+        title: "Install a Python package in the image"
+        type: exercise
+        lesson:   lessons/stage4/dockerfile_basics.html
+        exercise: exercises/stage4/install_dependency/Dockerfile
+        original: originals/stage4/install_dependency/Dockerfile
+        hints:    hints/stage4/install_dependency.md
+        given:    [bookings.csv, report.py, requirements.txt]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: build, tag: dlearn-table}
+            - {type: image_run, image: dlearn-table, expect: "^\\| Da Nang \\|\\s+43 \\|$", message: "The container does not print the table. Run docker run --rm dlearn-table and read the error."}
+            - {type: image_run, image: dlearn-table, entrypoint: pip, args: [list, --format=freeze], expect: "^tabulate==0\\.10\\.0$", message: "Install from requirements.txt, so the image gets the pinned version."}
+
+      - id: cmd_and_entrypoint
+        title: "CMD and ENTRYPOINT"
+        type: lesson
+        file: lessons/stage4/cmd_and_entrypoint.html
+
+      - id: entrypoint_args
+        title: "An image that takes arguments"
+        type: exercise
+        lesson:   lessons/stage4/cmd_and_entrypoint.html
+        exercise: exercises/stage4/entrypoint_args/Dockerfile
+        original: originals/stage4/entrypoint_args/Dockerfile
+        hints:    hints/stage4/entrypoint_args.md
+        given:    [bookings.csv, report.py]   # files the learner does not edit
+        quiz:     quiz/stage4.yaml
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: build, tag: dlearn-city}
+            - {type: image_run, image: dlearn-city, name: "without arguments", expect: "^Hanoi: 44 confirmed bookings$", message: "Without arguments the image must report Hanoi. Put the default arguments in CMD."}
+            - {type: image_run, image: dlearn-city, name: "with --city Da Nang", args: [--city, "Da Nang"], expect: "^Da Nang: 43 confirmed bookings$", message: "docker run --rm dlearn-city --city \"Da Nang\" must report Da Nang. Put python and report.py in ENTRYPOINT."}
+
+  - id: stage_5_layers
+    title: "Stage 5 — Layers, cache and small images"
+    items:
+      - id: layers_and_cache
+        title: "Layers and the build cache"
+        type: lesson
+        file: lessons/stage5/layers_and_cache.html
+
+      - id: cache_order
+        title: "Make rebuilds fast"
+        type: exercise
+        lesson:   lessons/stage5/layers_and_cache.html
+        exercise: exercises/stage5/cache_order/Dockerfile
+        original: originals/stage5/cache_order/Dockerfile
+        hints:    hints/stage5/cache_order.md
+        given:    [bookings.csv, report.py, requirements.txt]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: layers_reused, tag: dlearn-cache, change: report.py, new_layers: 1, message: "Editing report.py must rebuild one layer only. Copy requirements.txt and install before you copy report.py."}
+            - {type: image_run, image: dlearn-cache, expect: "^\\| Hanoi\\s+\\|\\s+44 \\|$", message: "The image must still print the table. Keep all three files and the pip step."}
+
+      - id: dockerignore
+        title: "Keep files out of the image"
+        type: exercise
+        lesson:   lessons/stage5/layers_and_cache.html
+        exercise: exercises/stage5/dockerignore/.dockerignore
+        original: originals/stage5/dockerignore/.dockerignore
+        hints:    hints/stage5/dockerignore.md
+        given:    [Dockerfile, bookings.csv, report.py, setup.sh]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          clean_files: [.venv, raw, db.secret]
+          steps:
+            - {type: prepare, script: setup.sh}
+            - {type: build, tag: dlearn-ignore}
+            - {type: image_run, image: dlearn-ignore, name: "files left out", entrypoint: ls, args: [-A, /app], reject: "^(db\\.secret|\\.venv|raw|Dockerfile)$", message: "db.secret, .venv, raw or Dockerfile is still in the image. Run docker run --rm dlearn-ignore ls -A."}
+            - {type: image_run, image: dlearn-ignore, name: "report still works", expect: "^Hanoi,44,154,83500000$", message: "The report no longer runs. Do not ignore report.py or bookings.csv."}
+
+      - id: smaller_images
+        title: "Small images and multi-stage builds"
+        type: lesson
+        file: lessons/stage5/smaller_images.html
+
+      - id: multi_stage
+        title: "Leave the raw data behind"
+        type: exercise
+        lesson:   lessons/stage5/smaller_images.html
+        exercise: exercises/stage5/multi_stage/Dockerfile
+        original: originals/stage5/multi_stage/Dockerfile
+        hints:    hints/stage5/multi_stage.md
+        given:    [make_raw.py, summarise.py]   # files the learner does not edit
+        quiz:     quiz/stage5.yaml
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: build, tag: dlearn-stages}
+            - {type: file_matches, name: "two stages", expect: "^COPY --from=build ", message: "Copy the summary out of the first stage with COPY --from=build."}
+            - {type: image_run, image: dlearn-stages, name: "only the summary is left", entrypoint: ls, args: [-A, /app], expect: "\\Asummary\\.csv\\s*\\Z", message: "/app in the final image must hold summary.csv and nothing else."}
+            - {type: image_run, image: dlearn-stages, name: "prints the summary", expect: "^Hanoi,100126$", message: "The image must still print the summary. Keep the CMD line in the last stage."}
+
+  - id: stage_6_compose
+    title: "Stage 6 — Networks and Docker Compose"
+    items:
+      - id: networks
+        title: "Container networks"
+        type: lesson
+        file: lessons/stage6/networks.html
+
+      - id: two_containers
+        title: "Two containers that talk by name"
+        type: exercise
+        lesson:   lessons/stage6/networks.html
+        exercise: exercises/stage6/two_containers/run.sh
+        original: originals/stage6/two_containers/run.sh
+        hints:    hints/stage6/two_containers.md
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: run_script}
+            - {type: output, expect: "^dlearn-db:5432 - accepting connections$", message: "The client must connect to the host dlearn-db."}
+            - {type: inspect, object: dlearn-db, format: "{{json .NetworkSettings.Networks}}", expect: '"dlearn-net"', message: "Start dlearn-db with --network dlearn-net."}
+
+      - id: compose_basics
+        title: "Docker Compose"
+        type: lesson
+        file: lessons/stage6/compose_basics.html
+
+      - id: compose_first
+        title: "From docker run to compose"
+        type: exercise
+        lesson:   lessons/stage6/compose_basics.html
+        exercise: exercises/stage6/compose_first/compose.yaml
+        original: originals/stage6/compose_first/compose.yaml
+        hints:    hints/stage6/compose_first.md
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: compose_up}
+            - {type: inspect, object: dlearn-first-db-1, format: "{{json .HostConfig.PortBindings}}", expect: '"5432/tcp":\[\{"HostIp":"127\.0\.0\.1","HostPort":"15432"\}\]', message: "Publish 127.0.0.1:15432 to port 5432 in the container."}
+            - {type: sql, object: dlearn-first-db-1, user: homestay, db: bookings, within: 60, query: "select current_user || '@' || current_database()", expect: "^homestay@bookings$", message: "The user homestay cannot open the database bookings. Check environment, and read docker compose logs db."}
+
+      - id: compose_stack
+        title: "A database and a loader in one stack"
+        type: exercise
+        lesson:   lessons/stage6/compose_basics.html
+        exercise: exercises/stage6/compose_stack/compose.yaml
+        original: originals/stage6/compose_stack/compose.yaml
+        hints:    hints/stage6/compose_stack.md
+        given:    [load/Dockerfile, load/bookings.csv, load/load.py, load/requirements.txt]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: compose_up}
+            - {type: inspect, object: dlearn-stack-load-1, format: "{{.State.Status}} {{.State.ExitCode}}", within: 90, expect: "^exited 0$", message: "The loader did not finish. Read docker compose logs load."}
+            - {type: sql, object: dlearn-stack-db-1, user: homestay, db: bookings, query: "select count(*) from bookings", expect: "^240$", message: "The table bookings must hold 240 rows."}
+            - {type: inspect, object: dlearn-stack-db-1, format: "{{range .Mounts}}{{.Type}} {{.Name}} {{.Destination}}{{println}}{{end}}", expect: "^volume dlearn-stack_pgdata /var/lib/postgresql/data$", message: "Mount the volume pgdata in db at /var/lib/postgresql/data, and declare it at the bottom of the file."}
+
+      - id: env_files
+        title: "Variables and .env files"
+        type: lesson
+        file: lessons/stage6/env_files.html
+
+      - id: compose_env
+        title: "Take the password out of the file"
+        type: exercise
+        lesson:   lessons/stage6/env_files.html
+        exercise: exercises/stage6/compose_env/compose.yaml
+        original: originals/stage6/compose_env/compose.yaml
+        hints:    hints/stage6/compose_env.md
+        given:    [env.example, setup.sh]   # files the learner does not edit
+        quiz:     quiz/stage6.yaml
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: prepare, script: setup.sh}
+            - {type: file_matches, reject: "learn-docker", message: "The password learn-docker is still in compose.yaml."}
+            - {type: file_matches, name: "required variable", expect: "POSTGRES_PASSWORD: ?[\"']?\\$\\{POSTGRES_PASSWORD:?\\?", message: "Make POSTGRES_PASSWORD required: the form is ${NAME:?message}."}
+            - {type: compose_config, name: "password comes from the variable", set: {POSTGRES_PASSWORD: check-value}, path: services/db/environment/POSTGRES_PASSWORD, expect: "^check-value$", message: "compose config does not use the variable POSTGRES_PASSWORD."}
+            - {type: compose_config, name: "default port", path: services/db/ports/0/published, expect: "^15432$", message: "Without DB_PORT the host port must be 15432."}
+            - {type: compose_config, name: "port from DB_PORT", set: {DB_PORT: "15999"}, path: services/db/ports/0/published, expect: "^15999$", message: "DB_PORT=15999 must change the host port."}
+
+  - id: stage_7_health
+    title: "Stage 7 — Healthchecks and a full stack"
+    items:
+      - id: healthchecks
+        title: "Healthchecks and start order"
+        type: lesson
+        file: lessons/stage7/healthchecks.html
+
+      - id: healthcheck_db
+        title: "Teach Docker when Postgres is ready"
+        type: exercise
+        lesson:   lessons/stage7/healthchecks.html
+        exercise: exercises/stage7/healthcheck_db/compose.yaml
+        original: originals/stage7/healthcheck_db/compose.yaml
+        hints:    hints/stage7/healthcheck_db.md
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: compose_up}
+            - {type: inspect, object: dlearn-health-db-1, format: "{{json .Config.Healthcheck.Test}}", expect: "pg_isready.*-h.*127\\.0\\.0\\.1", message: "The healthcheck must run pg_isready with -h 127.0.0.1."}
+            - {type: inspect, object: dlearn-health-db-1, format: "{{if .State.Health}}{{.State.Health.Status}}{{else}}no healthcheck{{end}}", within: 60, expect: "^healthy$", message: "db never became healthy. Read docker inspect --format '{{json .State.Health}}' dlearn-health-db-1."}
+
+      - id: wait_for_db
+        title: "Make the loader wait"
+        type: exercise
+        lesson:   lessons/stage7/healthchecks.html
+        exercise: exercises/stage7/wait_for_db/compose.yaml
+        original: originals/stage7/wait_for_db/compose.yaml
+        hints:    hints/stage7/wait_for_db.md
+        given:    [load/Dockerfile, load/bookings.csv, load/load.py, load/requirements.txt]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: compose_config, path: services/load/depends_on/db/condition, expect: "^service_healthy$", message: "load must depend on db with the condition service_healthy."}
+            - {type: compose_up}
+            - {type: inspect, object: dlearn-wait-load-1, format: "{{.State.Status}} {{.State.ExitCode}}", within: 30, expect: "^exited 0$", message: "The loader failed. Read docker compose logs load."}
+            - {type: sql, object: dlearn-wait-db-1, user: homestay, db: bookings, query: "select count(*) from bookings", expect: "^240$", message: "The table bookings must hold 240 rows."}
+
+      - id: serve_results
+        title: "Database, loader and API"
+        type: exercise
+        lesson:   lessons/stage7/healthchecks.html
+        exercise: exercises/stage7/serve_results/compose.yaml
+        original: originals/stage7/serve_results/compose.yaml
+        hints:    hints/stage7/serve_results.md
+        given:    [api/Dockerfile, api/api.py, api/requirements.txt, load/Dockerfile, load/bookings.csv, load/load.py, load/requirements.txt]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: compose_config, path: services/api/depends_on/load/condition, expect: "^service_completed_successfully$", message: "api must depend on load with the condition service_completed_successfully."}
+            - {type: compose_up}
+            - {type: http, url: "http://127.0.0.1:18088/cities", within: 30, expect: '"Hanoi": 44', message: "http://localhost:18088/cities does not answer with the cities. Read docker compose logs api."}
+
+      - id: operate_a_stack
+        title: "Run a stack day to day"
+        type: lesson
+        file: lessons/stage7/operate_a_stack.html
+
+      - id: rebuild_service
+        title: "Why does my change not show up?"
+        type: exercise
+        lesson:   lessons/stage7/operate_a_stack.html
+        exercise: exercises/stage7/rebuild_service/run.sh
+        original: originals/stage7/rebuild_service/run.sh
+        hints:    hints/stage7/rebuild_service.md
+        given:    [compose.yaml, setup.sh, site/Dockerfile]   # files the learner does not edit
+        quiz:     quiz/stage7.yaml
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: prepare, script: setup.sh}
+            - {type: run_script}
+            - {type: inspect, object: dlearn-site-web-1, format: "{{.State.Status}}", expect: "^running$", message: "The service web must run in the background."}
+            - {type: http, url: "http://127.0.0.1:18088/", within: 15, expect: "homestay version 2", message: "The page still shows version 1. The image must be built again."}
+
+  - id: stage_8_debug
+    title: "Stage 8 — When a container will not start"
+    items:
+      - id: debug_method
+        title: "A method for broken containers"
+        type: lesson
+        file: lessons/stage8/debug_method.html
+
+      - id: wrong_command
+        title: "The container that stops at once"
+        type: exercise
+        lesson:   lessons/stage8/debug_method.html
+        exercise: exercises/stage8/wrong_command/Dockerfile
+        original: originals/stage8/wrong_command/Dockerfile
+        hints:    hints/stage8/wrong_command.md
+        given:    [bookings.csv, report.py]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: build, tag: dlearn-broken}
+            - {type: image_run, image: dlearn-broken, expect: "^Hanoi,44,154,83500000$", message: "The container does not print the report yet. Run docker run --rm dlearn-broken and read the error."}
+
+      - id: missing_env
+        title: "The database that will not start"
+        type: exercise
+        lesson:   lessons/stage8/debug_method.html
+        exercise: exercises/stage8/missing_env/compose.yaml
+        original: originals/stage8/missing_env/compose.yaml
+        hints:    hints/stage8/missing_env.md
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: compose_up}
+            - {type: inspect, object: dlearn-noenv-db-1, format: "{{range .Config.Env}}{{println .}}{{end}}", expect: "^POSTGRES_PASSWORD=learn-docker$", message: "Set POSTGRES_PASSWORD to learn-docker."}
+            - {type: sql, object: dlearn-noenv-db-1, user: homestay, db: bookings, within: 60, query: "select 1", expect: "^1$", message: "The database does not answer. Read docker compose logs db."}
+
+      - id: port_clash
+        title: "Port is already allocated"
+        type: exercise
+        lesson:   lessons/stage8/debug_method.html
+        exercise: exercises/stage8/port_clash/compose.yaml
+        original: originals/stage8/port_clash/compose.yaml
+        hints:    hints/stage8/port_clash.md
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: compose_up}
+            - {type: http, name: "site on 18088", url: "http://127.0.0.1:18088/", within: 15, expect: "Welcome to nginx!", message: "site must answer on http://localhost:18088."}
+            - {type: http, name: "docs on 18089", url: "http://127.0.0.1:18089/", within: 15, expect: "Welcome to nginx!", message: "docs must answer on http://localhost:18089. Change the number on the left."}
+
+      - id: wrong_host
+        title: "Connection refused"
+        type: exercise
+        lesson:   lessons/stage8/debug_method.html
+        exercise: exercises/stage8/wrong_host/compose.yaml
+        original: originals/stage8/wrong_host/compose.yaml
+        hints:    hints/stage8/wrong_host.md
+        given:    [load/Dockerfile, load/bookings.csv, load/load.py, load/requirements.txt]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: compose_up}
+            - {type: inspect, object: dlearn-host-load-1, format: "{{.State.Status}} {{.State.ExitCode}}", within: 30, expect: "^exited 0$", message: "The loader still fails. Read docker compose logs load."}
+            - {type: sql, object: dlearn-host-db-1, user: homestay, db: bookings, query: "select count(*) from bookings", expect: "^240$", message: "The table bookings must hold 240 rows."}
+            - {type: inspect, object: dlearn-host-db-1, name: "no published port", format: "ports={{json .HostConfig.PortBindings}}", expect: '^ports=(\{\}|null)$', message: "Remove the published port. Containers in one stack do not need it."}
+
+      - id: out_of_memory
+        title: "The job with no error message"
+        type: exercise
+        lesson:   lessons/stage8/debug_method.html
+        exercise: exercises/stage8/out_of_memory/facts.txt
+        original: originals/stage8/out_of_memory/facts.txt
+        hints:    hints/stage8/out_of_memory.md
+        given:    [setup.sh]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: facts, expect: {last_log_line: reading file, exit_code: 137, oom_killed: true, limit_mb: 64}}
+
+      - id: broken_stack
+        title: "Fix the whole stack"
+        type: exercise
+        lesson:   lessons/stage8/debug_method.html
+        exercise: exercises/stage8/broken_stack/compose.yaml
+        original: originals/stage8/broken_stack/compose.yaml
+        hints:    hints/stage8/broken_stack.md
+        given:    [api/Dockerfile, api/api.py, api/requirements.txt, load/Dockerfile, load/bookings.csv, load/load.py, load/requirements.txt]   # files the learner does not edit
+        quiz:     quiz/stage8.yaml
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: compose_up}
+            - {type: inspect, object: dlearn-final-db-1, format: "{{.State.Health.Status}}", within: 30, expect: "^healthy$", message: "db is not healthy. Read its healthcheck."}
+            - {type: inspect, object: dlearn-final-load-1, format: "{{.State.Status}} {{.State.ExitCode}}", within: 30, expect: "^exited 0$", message: "The loader failed. Read docker compose logs load."}
+            - {type: http, url: "http://127.0.0.1:18088/cities", within: 30, expect: '"Da Lat": 58', message: "http://localhost:18088/cities does not answer yet. Which port does the API print in its log?"}
+
+  - id: stage_9_clean_up
+    title: "Stage 9 — Clean up and read bigger stacks"
+    items:
+      - id: disk_and_prune
+        title: "Disk space and safe cleanup"
+        type: lesson
+        file: lessons/stage9/disk_and_prune.html
+
+      - id: remove_by_label
+        title: "Clean up only what is yours"
+        type: exercise
+        lesson:   lessons/stage9/disk_and_prune.html
+        exercise: exercises/stage9/remove_by_label/run.sh
+        original: originals/stage9/remove_by_label/run.sh
+        hints:    hints/stage9/remove_by_label.md
+        given:    [setup.sh]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: prepare, script: setup.sh}
+            - {type: run_script}
+            - {type: absent, object: dlearn-night-1, message: "dlearn-night-1 still exists. The filter is label=dlearn.job=nightly."}
+            - {type: absent, object: dlearn-night-2, message: "dlearn-night-2 still exists. The filter is label=dlearn.job=nightly."}
+            - {type: absent, object: dlearn-night-3, message: "dlearn-night-3 still exists. The filter is label=dlearn.job=nightly."}
+            - {type: inspect, object: dlearn-monthly, format: "{{.State.Status}}", expect: "^exited$", message: "dlearn-monthly must survive. Filter on the label value too."}
+
+      - id: down_or_down_v
+        title: "Down, with and without the data"
+        type: exercise
+        lesson:   lessons/stage9/disk_and_prune.html
+        exercise: exercises/stage9/down_or_down_v/run.sh
+        original: originals/stage9/down_or_down_v/run.sh
+        hints:    hints/stage9/down_or_down_v.md
+        given:    [compose.yaml, setup.sh]   # files the learner does not edit
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: prepare, script: setup.sh}
+            - {type: run_script}
+            - {type: absent, object: dlearn-shop-db-1, message: "dlearn-shop still has its container. Take the project down."}
+            - {type: inspect, kind: volume, object: dlearn-shop_pgdata, format: "{{.Name}}", expect: "^dlearn-shop_pgdata$", message: "The volume of dlearn-shop is gone. Take that project down without -v."}
+            - {type: absent, object: dlearn-trial-db-1, message: "dlearn-trial still has its container. Take the project down."}
+            - {type: absent, kind: volume, object: dlearn-trial_pgdata, message: "The volume of dlearn-trial still exists. Remove it together with the project."}
+
+      - id: read_a_big_compose
+        title: "Read a big compose file"
+        type: lesson
+        file: lessons/stage9/read_a_big_compose.html
+
+      - id: read_a_stack
+        title: "Read a stack you did not write"
+        type: exercise
+        lesson:   lessons/stage9/read_a_big_compose.html
+        exercise: exercises/stage9/read_a_stack/facts.txt
+        original: originals/stage9/read_a_stack/facts.txt
+        hints:    hints/stage9/read_a_stack.md
+        given:    [stack.yaml]   # files the learner does not edit
+        quiz:     quiz/stage9.yaml
+        verifier: docker
+        docker_checks:
+          steps:
+            - {type: facts, expect: {services_started: 5, web_host_port: 18090, runs_once: init, database_host: metadata, dags_writable: "no", monitor_profile: debug}}
