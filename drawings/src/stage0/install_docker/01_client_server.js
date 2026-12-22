@@ -6,7 +6,7 @@ rect(50,130,1900,770,{strokeWidth:2.4,stroke:GREY});
 frame(110,300,590,330,'terminal','your terminal');
 text('$ docker version',150,460,46,'start');
 text('docker client',405,575,48);
-highlight(920,215,520,80);
+highlight(920,215,560,80);
 text('Linux virtual machine',950,272,52,'start');
 rect(890,190,1000,650,{strokeLineDash:[18,14],roughness:0.8});
 rect(950,330,880,370);
