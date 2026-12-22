@@ -146,7 +146,7 @@ Tools such as Airflow and Spark come with files like this.
 
 ## What to learn next
 
-You have finished the Docker course. Go on with a tool course:
+After the last exercise, you have finished this course. Go on with a tool course:
 
 - [Snowflake](https://github.com/marks-mentorships/learn_snowflake): load and query data in a cloud warehouse.
 - [AI agents](https://github.com/marks-mentorships/learn_ai_agents): build programs that use a language model.

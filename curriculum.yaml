@@ -498,8 +498,8 @@ stages:
             - {type: file_matches, reject: "learn-docker", message: "The password learn-docker is still in compose.yaml."}
             - {type: file_matches, name: "required variable", expect: "POSTGRES_PASSWORD: ?[\"']?\\$\\{POSTGRES_PASSWORD:?\\?", message: "Make POSTGRES_PASSWORD required: the form is ${NAME:?message}."}
             - {type: compose_config, name: "password comes from the variable", set: {POSTGRES_PASSWORD: check-value}, path: services/db/environment/POSTGRES_PASSWORD, expect: "^check-value$", message: "compose config does not use the variable POSTGRES_PASSWORD."}
-            - {type: compose_config, name: "default port", set: {POSTGRES_PASSWORD: check-value}, path: services/db/ports/0/published, expect: "^15432$", message: "Without DB_PORT the host port must be 15432."}
-            - {type: compose_config, name: "port from DB_PORT", set: {POSTGRES_PASSWORD: check-value, DB_PORT: "15999"}, path: services/db/ports/0/published, expect: "^15999$", message: "DB_PORT=15999 must change the host port."}
+            - {type: compose_config, name: "default port", set: {POSTGRES_PASSWORD: check-value}, path: services/db/ports/0/published, expect: "^15432$", message: "Without DB_PORT your computer's port must be 15432."}
+            - {type: compose_config, name: "port from DB_PORT", set: {POSTGRES_PASSWORD: check-value, DB_PORT: "15999"}, path: services/db/ports/0/published, expect: "^15999$", message: "DB_PORT=15999 must change your computer's port."}
 
   - id: stage_7_health
     title: "Stage 7 — Healthchecks and a full stack"

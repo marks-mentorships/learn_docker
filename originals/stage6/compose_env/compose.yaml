@@ -7,7 +7,7 @@
 #    It sets POSTGRES_PASSWORD. Read it.
 # 2. Below, replace the password with the variable POSTGRES_PASSWORD.
 #    If it is missing, Compose must stop with the message: set it in .env
-# 3. Replace the host port 15432 with the variable DB_PORT, default 15432.
+# 3. Replace your computer's port 15432 with the variable DB_PORT, default 15432.
 # 4. See the result:  docker compose config
 #    Try another port:  DB_PORT=15999 docker compose config
 # 5. Press v.
