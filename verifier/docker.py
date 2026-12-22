@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -28,11 +29,12 @@ _LISTS_IDS = re.compile(r"docker\s+(?:\w+\s+)?(?:ps|ls|images)\b[^\n;&|)]*")
 
 
 def touches_other_projects(code):
-    """True for a prune, or a list of ids to act on, without a filter. A text check: it catches slips, not tricks."""
-    code = code.replace("\\\n", " ")
+    """True for a prune, or a list of ids to act on, whose filter does not name dlearn.
+
+    A text check: it catches slips, not tricks. `!=` in a filter means everything else, so it is unsafe too.
+    """
     lists = [m for m in _LISTS_IDS.findall(code) if re.search(r"\s(?:-\w*q|--quiet)", m)]
-    return any(not re.search(r"\s(?:--filter|-\w*f)[\s=]", m) or (" prune" in m and "--filter" not in m)
-               for m in _PRUNE.findall(code) + lists)
+    return any("dlearn" not in m or "!=" in m for m in _PRUNE.findall(code) + lists)
 
 
 # Waiting longer cannot help: the container is gone, stopped, ended with an error, or has no healthcheck.
@@ -49,11 +51,17 @@ def _env(extra=None):
 
 
 def sh(args, cwd=None, timeout=TIMEOUT, env=None):
-    try:
-        return subprocess.run(args, cwd=cwd, env=_env(env), capture_output=True, text=True, errors="replace",
-                              stdin=subprocess.DEVNULL, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        raise StepError(f"`{' '.join(args[:4])}` took longer than {timeout}s")
+    # Its own process group: at a timeout, a `docker run` inside a script must end too, not only the script.
+    with subprocess.Popen(args, cwd=cwd, env=_env(env), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, text=True, errors="replace", start_new_session=True) as run:
+        try:
+            out, err = run.communicate(timeout=timeout)
+        except BaseException as e:
+            os.killpg(run.pid, signal.SIGTERM)
+            if isinstance(e, subprocess.TimeoutExpired):
+                raise StepError(f"`{' '.join(args[:4])}` took longer than {timeout}s")
+            raise
+    return subprocess.CompletedProcess(args, run.returncode, out, err)
 
 
 def _tail(run, n=6):
@@ -131,6 +139,11 @@ class DockerVerifier(BaseVerifier):
     def _fill(self, text):
         return str(text).replace("{uid}", str(os.getuid())).replace("{gid}", str(os.getgid()))
 
+    def _code(self):
+        """The learner's file without comments, each command on one line."""
+        lines = [l for l in self.path.read_text().splitlines() if not l.lstrip().startswith("#")]
+        return re.sub(r"\\\n\s*", " ", "\n".join(lines))
+
     # -- setup steps: stop the check on failure
     def _prepare(self, step):
         run = sh(["bash", step["script"]], cwd=self.dir)
@@ -138,13 +151,18 @@ class DockerVerifier(BaseVerifier):
             raise StepError(f"{step['script']} failed (this is not your mistake):\n{_tail(run)}")
 
     def _run_script(self, step):
-        code = "\n".join(l for l in self.path.read_text().splitlines() if not l.lstrip().startswith("#"))
-        if touches_other_projects(code):
-            raise StepError("not run: a prune or `docker ps -q` without --filter would touch your other projects")
-        run = sh(["bash", self.path.name], cwd=self.dir)
+        if touches_other_projects(self._code()):
+            raise StepError("not run: this could touch your other projects. A prune, or a list of ids like "
+                            "`docker ps -q`, needs a --filter with a dlearn name or label")
+        try:
+            run = sh(["bash", self.path.name], cwd=self.dir, timeout=step.get("timeout", TIMEOUT))
+        except StepError as e:
+            raise StepError(f"{e}. Does a server in it hold your terminal? Run it in the background with -d. "
+                            "If an image was still downloading, press v again")
         self.stdout = run.stdout
         if run.returncode != 0:
-            raise StepError(f"{self.path.name} stopped with exit code {run.returncode}:\n{_tail(run)}")
+            hint = "\nThe check has no terminal, so leave out -t (as in -it)." if "TTY" in run.stderr else ""
+            raise StepError(f"{self.path.name} stopped with exit code {run.returncode}:\n{_tail(run)}{hint}")
 
     def _build(self, step):
         run = sh(["docker", "build", "-t", step["tag"], "."], cwd=self.dir)
@@ -152,6 +170,8 @@ class DockerVerifier(BaseVerifier):
             raise StepError(f"docker build failed:\n{_tail(run)}")
 
     def _compose_up(self, step):
+        if any(not t.passed for t in self.tests):  # with a wrong condition, `up` can wait forever
+            raise StepError("not started yet: fix the line above first, then press v again")
         run = sh(["docker", "compose", "up", "-d", "--build", *step.get("args", [])], cwd=self.dir)
         if run.returncode != 0:
             raise StepError(f"docker compose up failed:\n{_tail(run)}")
@@ -163,8 +183,7 @@ class DockerVerifier(BaseVerifier):
         self._add(step, "docker compose", ok, f"found {found.group() if found else 'no docker compose'}")
 
     def _file_matches(self, step):
-        self._match(step, f"{self.path.name} content", lambda: "\n".join(
-            l for l in self.path.read_text().splitlines() if not l.lstrip().startswith("#")))
+        self._match(step, f"{self.path.name} content", self._code)
 
     def _output(self, step):
         self._match(step, "script output", lambda: self.stdout)
@@ -212,7 +231,7 @@ class DockerVerifier(BaseVerifier):
 
     def _facts(self, step):
         got = dict(l.split("=", 1) for l in self.path.read_text().splitlines() if "=" in l and not l.startswith("#"))
-        got = {k.strip(): v.strip().lower() for k, v in got.items()}
+        got = {k.strip(): v.strip().strip("'\"").lower() for k, v in got.items()}
         for key, want in step["expect"].items():
             ok = got.get(key, "") == str(want).lower()
             self._add({**step, "name": key}, key, ok, "empty" if not got.get(key) else "not right yet")

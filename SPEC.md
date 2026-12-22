@@ -111,12 +111,12 @@ An item has `given` (the files the learner does not edit; the engine's lint read
 | Step | What it does |
 |---|---|
 | `prepare` | First step of every exercise with a `setup.sh`, also before `facts`, because the check has just removed the containers. Runs `script` (always `setup.sh`). A failure stops the check |
-| `run_script` | Runs the learner's `run.sh` with bash and keeps its output. An exit code other than 0 stops the check. Refuses to run a prune, or a list of ids, without a filter |
+| `run_script` | Runs the learner's `run.sh` with bash and keeps its output. An exit code other than 0 stops the check. Refuses to run a prune, or a list of ids, whose filter does not name `dlearn`. Stops after `timeout` seconds (300 unless given) |
 | `build` | `docker build -t <tag> .` in the exercise folder. A failure stops the check |
-| `compose_up` | `docker compose up -d --build`. A failure stops the check |
+| `compose_up` | `docker compose up -d --build`. A failure stops the check. Not run when an earlier check failed: with a wrong condition, `up` can wait forever |
 | `compose_version` | Compose is at least `min` |
-| `facts` | Each `key=value` in `facts.txt`, one result per key. Upper and lower case do not matter |
-| `file_matches` | A pattern in the learner's file, comments left out. Used only when the result cannot show it |
+| `facts` | Each `key=value` in `facts.txt`, one result per key. Upper and lower case, and quotes around a value, do not matter |
+| `file_matches` | A pattern in the learner's file, comments left out and lines that end in `\` joined. Used only when the result cannot show it |
 | `output` | A pattern in what `run.sh` printed |
 | `inspect` | `docker <kind> inspect --format <format> <object>` matches a pattern. `kind` is container unless given |
 | `absent` | The object does not exist |
@@ -133,6 +133,7 @@ Every check step takes `expect`, `reject`, `message`, `name` and `within` (secon
 
 **Choices worth keeping**
 
+- Do not put a file or folder that a container writes through a bind mount in `clean_files`. On OrbStack, a container cannot write to it again right after it was deleted on the Mac (39 of 40 runs of `file_owner` failed that way).
 - Results are read from `docker inspect`, never from tables meant for people. No check reads an image size, an id or an IP address.
 - Waiting ends early when the container is gone or has stopped with an error. A wrong answer then fails in seconds.
 - Caching is checked by comparing layers, not by time. A pip step that runs again gives a different layer.
@@ -420,7 +421,7 @@ docker run --rm --name dlearn-once python:3.13.18-slim-bookworm python --version
 
 **The check**
 
-- `file_matches`: the learner's file, without comments, must match `docker (container )?run .*--name[ =]dlearn-once`
+- `file_matches`: the learner's file, without comments, must match `docker (container )?run .*--name[ =]+["']?dlearn-once`
 - `run_script`: run the learner's `run.sh`; it must end with exit code 0
 - `output`: the output of `run.sh` must match `^Python 3\.13\.18$`
 - `absent`: container `dlearn-once` must not exist
@@ -467,7 +468,7 @@ docker run -d --name dlearn-web nginx:1.30.9-alpine
 
 **The check**
 
-- `run_script`: run the learner's `run.sh`; it must end with exit code 0
+- `run_script`: run the learner's `run.sh`; it must end with exit code 0, within 60 seconds
 - `inspect`: container `dlearn-web`: `{{.State.Running}} {{.Config.Image}}` must match `^true nginx:1\.30\.9-alpine$`
 
 **Why the untouched scaffold fails.** No container `dlearn-web` exists.
@@ -1001,7 +1002,7 @@ docker run -d --name dlearn-web -p 127.0.0.1:18088:80 nginx:1.30.9-alpine
 
 **The check**
 
-- `run_script`: run the learner's `run.sh`; it must end with exit code 0
+- `run_script`: run the learner's `run.sh`; it must end with exit code 0, within 60 seconds
 - `inspect`: container `dlearn-web`: `{{json .HostConfig.PortBindings}}` must match `"80/tcp":\[\{"HostIp":"127\.0\.0\.1","HostPort":"18088"\}\]`
 - `http`: the page `http://127.0.0.1:18088/` must match `Welcome to nginx!`, within 15 seconds
 
@@ -1255,6 +1256,7 @@ docker exec dlearn-db-2 psql -U postgres -At -c "select count(*) from city"
 # 4. Look at the owner:  ls -l out      Then press v.
 #
 # Run it again? First:  docker rm -f dlearn-writer
+# "Permission denied" on WSL? Root owns the old file:  rm -f out/report.txt
 
 mkdir -p out
 docker run --name dlearn-writer ____ -v "$PWD/out:/out" alpine:3.25.1 \
@@ -1273,9 +1275,7 @@ docker run --name dlearn-writer --user "$(id -u):$(id -g)" -v "$PWD/out:/out" al
 
 **The check**
 
-Deletes first: `out`.
-
-- `file_matches`: the learner's file, without comments, must match `id -u.*id -g`
+- `file_matches`: the learner's file, without comments, must match `(?s)id -u.*id -g`
 - `run_script`: run the learner's `run.sh`; it must end with exit code 0
 - `inspect`: container `dlearn-writer`: `{{.Config.User}}` must match `^{uid}:{gid}$`
 - `file_text`: the file `out/report.txt` must match `^written by user {uid}$`
@@ -1333,7 +1333,7 @@ Deletes first: `out`.
 #
 # Build an image that runs report.py on bookings.csv. Both files are given.
 #
-# 1. Write five instructions below:
+# 1. Write these instructions below:
 #      a. start from python:3.13.18-slim-bookworm
 #      b. work in the folder /app
 #      c. copy report.py and bookings.csv into it (one line can copy both)
@@ -1384,7 +1384,7 @@ CMD ["python", "report.py"]
 **The check**
 
 - `build`: build the image `dlearn-report`; the build must succeed
-- `inspect`: image `dlearn-report`: `{{.Config.WorkingDir}} {{json .Config.Cmd}}` must match `^/app \["python","report\.py"\]$`
+- `inspect`: image `dlearn-report`: `{{.Config.WorkingDir}} {{json .Config.Cmd}}` must match `^/app/? \["python","report\.py"\]$`
 - `image_run`: a new container from `dlearn-report` must match `^Hanoi,44,154,83500000$`
 
 **Why the untouched scaffold fails.** The Dockerfile has only comments. Docker answers `file with no instructions`.
@@ -1556,6 +1556,7 @@ CMD ["--city", "Hanoi"]
 
 - `build`: build the image `dlearn-city`; the build must succeed
 - `image_run`: a new container from `dlearn-city` must match `^Hanoi: 44 confirmed bookings$`
+- `inspect`: image `dlearn-city`: `{{json .Config.Cmd}}` must match `Hanoi`
 - `image_run`: a new container from `dlearn-city` and arguments `--city Da Nang` must match `^Da Nang: 43 confirmed bookings$`
 
 **Why the untouched scaffold fails.** With only a CMD, `--city "Da Nang"` replaces the whole command, and Docker cannot find a program called `--city`.
@@ -1834,7 +1835,7 @@ CMD ["cat", "summary.csv"]
 **The check**
 
 - `build`: build the image `dlearn-stages`; the build must succeed
-- `file_matches`: the learner's file, without comments, must match `^COPY --from=build `
+- `file_matches`: the learner's file, without comments, must match `(?i)^\s*COPY\s.*--from=build\s`
 - `image_run`: a new container from `dlearn-stages` with entrypoint `ls` and arguments `-A /app` must match `\Asummary\.csv\s*\Z`
 - `image_run`: a new container from `dlearn-stages` must match `^Hanoi,100126$`
 
@@ -2245,7 +2246,7 @@ services:
 
 - `prepare`: run `setup.sh`
 - `file_matches`: the learner's file, without comments, must not match `learn-docker`
-- `file_matches`: the learner's file, without comments, must match `POSTGRES_PASSWORD: ?["']?\$\{POSTGRES_PASSWORD:?\?`
+- `file_matches`: the learner's file, without comments, must match `POSTGRES_PASSWORD["']?\s*[:=]\s*["']?\$\{POSTGRES_PASSWORD:?\?`
 - `compose_config`: `services/db/environment/POSTGRES_PASSWORD` in `docker compose config` with `POSTGRES_PASSWORD=check-value` must match `^check-value$`
 - `compose_config`: `services/db/ports/0/published` in `docker compose config` with `POSTGRES_PASSWORD=check-value` must match `^15432$`
 - `compose_config`: `services/db/ports/0/published` in `docker compose config` with `POSTGRES_PASSWORD=check-value` and `DB_PORT=15999` must match `^15999$`. The check passes `--env-file /dev/null`, so the learner's `.env` is not read
@@ -2350,6 +2351,7 @@ services:
 
 - `compose_up`: `docker compose up -d --build` must succeed
 - `inspect`: container `dlearn-health-db-1`: `{{json .Config.Healthcheck.Test}}` must match `pg_isready.*-h.*127\.0\.0\.1`
+- `inspect`: container `dlearn-health-db-1`: `{{with .Config.Healthcheck}}{{.Interval}} {{.Timeout}} {{.Retries}}{{end}}` must match `^2s 3s 15$`
 - `inspect`: container `dlearn-health-db-1`: `{{if .State.Health}}{{.State.Health.Status}}{{else}}no healthcheck{{end}}` must match `^healthy$`, within 60 seconds
 
 **Why the untouched scaffold fails.** The container has no healthcheck, so its test is `null` and there is no health status.
@@ -2622,6 +2624,7 @@ services:
 
 - `compose_config`: `services/api/depends_on/load/condition` in `docker compose config` must match `^service_completed_successfully$`
 - `compose_up`: `docker compose up -d --build` must succeed
+- `inspect`: container `dlearn-app-api-1`: `{{json .HostConfig.PortBindings}}` must match `"8000/tcp":\[\{"HostIp":"127\.0\.0\.1","HostPort":"18088"\}\]`
 - `http`: the page `http://127.0.0.1:18088/cities` must match `"Hanoi": 44`, within 30 seconds
 
 **Why the untouched scaffold fails.** There is no service `api`.
@@ -2715,7 +2718,7 @@ docker compose up -d --build
 
 - `clean_files`: `site/index.html`
 - `prepare`: run `setup.sh`
-- `run_script`: run the learner's `run.sh`; it must end with exit code 0
+- `run_script`: run the learner's `run.sh`; it must end with exit code 0, within 60 seconds
 - `inspect`: container `dlearn-site-web-1`: `{{.State.Status}}` must match `^running$`
 - `http`: the page `http://127.0.0.1:18088/` must match `homestay version 2`, within 15 seconds
 
@@ -2867,7 +2870,7 @@ services:
 **The check**
 
 - `compose_up`: `docker compose up -d --build` must succeed
-- `inspect`: container `dlearn-noenv-db-1`: `{{range .Config.Env}}{{println .}}{{end}}` must match `^POSTGRES_PASSWORD=learn-docker$`
+- `inspect`: container `dlearn-noenv-db-1`: `{{range .Config.Env}}{{println .}}{{end}}` must match `^POSTGRES_PASSWORD=learn-docker$` and must not match `^POSTGRES_HOST_AUTH_METHOD=trust$`
 - `sql`: the query `select 1` in `dlearn-noenv-db-1` as `homestay` on `bookings` must match `^1$`, within 60 seconds
 
 **Why the untouched scaffold fails.** Postgres stops with code 1: "Database is uninitialized and superuser password is not specified."
@@ -2936,6 +2939,7 @@ services:
 - `compose_up`: `docker compose up -d --build` must succeed
 - `http`: the page `http://127.0.0.1:18088/` must match `Welcome to nginx!`, within 15 seconds
 - `http`: the page `http://127.0.0.1:18089/` must match `Welcome to nginx!`, within 15 seconds
+- `inspect`: container `dlearn-clash-docs-1`: `{{json .HostConfig.PortBindings}}` must match `"HostIp":"127\.0\.0\.1","HostPort":"18089"`
 
 **Why the untouched scaffold fails.** Both services publish 18088, so `docker compose up` fails and names one of the two containers.
 
@@ -3432,7 +3436,7 @@ docker compose -p dlearn-trial down -v
 - What to take from here to the tool courses: ports in use, memory for the Docker VM, `ps -a` and `logs` first, `down` and `down -v`.
 - Next in the hub: the tool courses, then the capstone.
 
-**Draw.** The stack from the exercise as boxes: metadata (database) at the bottom, init, then scheduler, worker and web above it. Arrows are labelled healthy and completed. monitor is dashed.
+**Draw.** The services of `reports.yaml`, the lesson's own file, as boxes: prepare, an arrow labelled completed, report. shell is dashed. Do not draw the stack of the exercise: that gives its answers away.
 
 **Worked example.** One service from a file with an anchor, before and after `docker compose config`.
 
@@ -3644,6 +3648,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -3663,11 +3668,12 @@ _LISTS_IDS = re.compile(r"docker\s+(?:\w+\s+)?(?:ps|ls|images)\b[^\n;&|)]*")
 
 
 def touches_other_projects(code):
-    """True for a prune, or a list of ids to act on, without a filter. A text check: it catches slips, not tricks."""
-    code = code.replace("\\\n", " ")
+    """True for a prune, or a list of ids to act on, whose filter does not name dlearn.
+
+    A text check: it catches slips, not tricks. `!=` in a filter means everything else, so it is unsafe too.
+    """
     lists = [m for m in _LISTS_IDS.findall(code) if re.search(r"\s(?:-\w*q|--quiet)", m)]
-    return any(not re.search(r"\s(?:--filter|-\w*f)[\s=]", m) or (" prune" in m and "--filter" not in m)
-               for m in _PRUNE.findall(code) + lists)
+    return any("dlearn" not in m or "!=" in m for m in _PRUNE.findall(code) + lists)
 
 
 # Waiting longer cannot help: the container is gone, stopped, ended with an error, or has no healthcheck.
@@ -3684,11 +3690,17 @@ def _env(extra=None):
 
 
 def sh(args, cwd=None, timeout=TIMEOUT, env=None):
-    try:
-        return subprocess.run(args, cwd=cwd, env=_env(env), capture_output=True, text=True, errors="replace",
-                              stdin=subprocess.DEVNULL, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        raise StepError(f"`{' '.join(args[:4])}` took longer than {timeout}s")
+    # Its own process group: at a timeout, a `docker run` inside a script must end too, not only the script.
+    with subprocess.Popen(args, cwd=cwd, env=_env(env), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, text=True, errors="replace", start_new_session=True) as run:
+        try:
+            out, err = run.communicate(timeout=timeout)
+        except BaseException as e:
+            os.killpg(run.pid, signal.SIGTERM)
+            if isinstance(e, subprocess.TimeoutExpired):
+                raise StepError(f"`{' '.join(args[:4])}` took longer than {timeout}s")
+            raise
+    return subprocess.CompletedProcess(args, run.returncode, out, err)
 
 
 def _tail(run, n=6):
@@ -3766,6 +3778,11 @@ class DockerVerifier(BaseVerifier):
     def _fill(self, text):
         return str(text).replace("{uid}", str(os.getuid())).replace("{gid}", str(os.getgid()))
 
+    def _code(self):
+        """The learner's file without comments, each command on one line."""
+        lines = [l for l in self.path.read_text().splitlines() if not l.lstrip().startswith("#")]
+        return re.sub(r"\\\n\s*", " ", "\n".join(lines))
+
     # -- setup steps: stop the check on failure
     def _prepare(self, step):
         run = sh(["bash", step["script"]], cwd=self.dir)
@@ -3773,13 +3790,18 @@ class DockerVerifier(BaseVerifier):
             raise StepError(f"{step['script']} failed (this is not your mistake):\n{_tail(run)}")
 
     def _run_script(self, step):
-        code = "\n".join(l for l in self.path.read_text().splitlines() if not l.lstrip().startswith("#"))
-        if touches_other_projects(code):
-            raise StepError("not run: a prune or `docker ps -q` without --filter would touch your other projects")
-        run = sh(["bash", self.path.name], cwd=self.dir)
+        if touches_other_projects(self._code()):
+            raise StepError("not run: this could touch your other projects. A prune, or a list of ids like "
+                            "`docker ps -q`, needs a --filter with a dlearn name or label")
+        try:
+            run = sh(["bash", self.path.name], cwd=self.dir, timeout=step.get("timeout", TIMEOUT))
+        except StepError as e:
+            raise StepError(f"{e}. Does a server in it hold your terminal? Run it in the background with -d. "
+                            "If an image was still downloading, press v again")
         self.stdout = run.stdout
         if run.returncode != 0:
-            raise StepError(f"{self.path.name} stopped with exit code {run.returncode}:\n{_tail(run)}")
+            hint = "\nThe check has no terminal, so leave out -t (as in -it)." if "TTY" in run.stderr else ""
+            raise StepError(f"{self.path.name} stopped with exit code {run.returncode}:\n{_tail(run)}{hint}")
 
     def _build(self, step):
         run = sh(["docker", "build", "-t", step["tag"], "."], cwd=self.dir)
@@ -3787,6 +3809,8 @@ class DockerVerifier(BaseVerifier):
             raise StepError(f"docker build failed:\n{_tail(run)}")
 
     def _compose_up(self, step):
+        if any(not t.passed for t in self.tests):  # with a wrong condition, `up` can wait forever
+            raise StepError("not started yet: fix the line above first, then press v again")
         run = sh(["docker", "compose", "up", "-d", "--build", *step.get("args", [])], cwd=self.dir)
         if run.returncode != 0:
             raise StepError(f"docker compose up failed:\n{_tail(run)}")
@@ -3798,8 +3822,7 @@ class DockerVerifier(BaseVerifier):
         self._add(step, "docker compose", ok, f"found {found.group() if found else 'no docker compose'}")
 
     def _file_matches(self, step):
-        self._match(step, f"{self.path.name} content", lambda: "\n".join(
-            l for l in self.path.read_text().splitlines() if not l.lstrip().startswith("#")))
+        self._match(step, f"{self.path.name} content", self._code)
 
     def _output(self, step):
         self._match(step, "script output", lambda: self.stdout)
@@ -3847,7 +3870,7 @@ class DockerVerifier(BaseVerifier):
 
     def _facts(self, step):
         got = dict(l.split("=", 1) for l in self.path.read_text().splitlines() if "=" in l and not l.startswith("#"))
-        got = {k.strip(): v.strip().lower() for k, v in got.items()}
+        got = {k.strip(): v.strip().strip("'\"").lower() for k, v in got.items()}
         for key, want in step["expect"].items():
             ok = got.get(key, "") == str(want).lower()
             self._add({**step, "name": key}, key, ok, "empty" if not got.get(key) else "not right yet")
@@ -3899,6 +3922,7 @@ Docker objects named dlearn-*. Never run it twice at the same time on one comput
 """
 
 import shutil
+import time
 from pathlib import Path
 
 import pytest
@@ -3950,6 +3974,26 @@ def test_a_wrong_answer_keeps_the_containers(course):
     assert docker.sh(["docker", "container", "inspect", "dlearn-exit-killed"]).returncode == 0
 
 
+def test_a_command_on_several_lines_passes(course):
+    target = course / "exercises/stage1/run_one_off/run.sh"
+    target.write_text("docker run --rm \\\n  --name dlearn-once \\\n  python:3.13.18-slim-bookworm python --version\n")
+    assert docker.DockerVerifier().verify(str(target)).passed
+
+
+def test_the_same_answer_passes_twice(course):
+    """On OrbStack a container cannot write to a file that was just deleted on the Mac."""
+    target = course / "exercises/stage3/file_owner/run.sh"
+    target.write_text((ROOT / "solutions/stage3/file_owner/run.sh").read_text())
+    assert all(docker.DockerVerifier().verify(str(target)).passed for _ in range(3))
+
+
+def test_a_timeout_also_ends_what_the_script_started(tmp_path):
+    with pytest.raises(docker.StepError, match="took longer than 1s"):
+        docker.sh(["bash", "-c", "(sleep 3; touch late) & wait"], cwd=tmp_path, timeout=1)
+    time.sleep(3)
+    assert not (tmp_path / "late").exists()
+
+
 @pytest.mark.parametrize("code, unsafe", [
     ("docker rm $(docker ps -aq)", True),
     ("docker rm -f $(docker ps --quiet -a)", True),
@@ -3957,6 +4001,9 @@ def test_a_wrong_answer_keeps_the_containers(course):
     ("docker system prune -f", True),
     ("docker container prune -f --filter label=dlearn.job=nightly", False),
     ('docker rm $(docker ps -aq --filter "label=dlearn.job=nightly")', False),
+    ('docker rm $(docker ps -aq --filter "status=exited")', True),
+    ("docker container prune -f --filter until=1h", True),
+    ("docker container prune -f --filter label!=dlearn.job=monthly", True),
     ("docker ps -a", False),
 ])
 def test_commands_that_touch_other_projects_do_not_run(code, unsafe):

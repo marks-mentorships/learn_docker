@@ -2,7 +2,7 @@
 #
 # Build an image that runs report.py on bookings.csv. Both files are given.
 #
-# 1. Write five instructions below:
+# 1. Write these instructions below:
 #      a. start from python:3.13.18-slim-bookworm
 #      b. work in the folder /app
 #      c. copy report.py and bookings.csv into it (one line can copy both)

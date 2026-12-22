@@ -133,7 +133,7 @@ python:3.13.18-slim-bookworm
 
 The order of the lines can differ.
 
-![The stack from the exercise as boxes. The metadata database is at the bottom. init waits until it is healthy. scheduler waits until init has completed. worker and web wait until the database is healthy. monitor is dashed because of its profile.](../../images/stage9/read_a_big_compose/01_who_waits.png)
+![The services of reports.yaml as boxes. prepare runs once and ends. An arrow labelled completed with code 0 goes from prepare to report, which keeps running on port 18089. shell is dashed and off, because of its profile tools.](../../images/stage9/read_a_big_compose/01_who_waits.png)
 
 ## What to take to the tool courses
 

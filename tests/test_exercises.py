@@ -5,6 +5,7 @@ Docker objects named dlearn-*. Never run it twice at the same time on one comput
 """
 
 import shutil
+import time
 from pathlib import Path
 
 import pytest
@@ -56,6 +57,26 @@ def test_a_wrong_answer_keeps_the_containers(course):
     assert docker.sh(["docker", "container", "inspect", "dlearn-exit-killed"]).returncode == 0
 
 
+def test_a_command_on_several_lines_passes(course):
+    target = course / "exercises/stage1/run_one_off/run.sh"
+    target.write_text("docker run --rm \\\n  --name dlearn-once \\\n  python:3.13.18-slim-bookworm python --version\n")
+    assert docker.DockerVerifier().verify(str(target)).passed
+
+
+def test_the_same_answer_passes_twice(course):
+    """On OrbStack a container cannot write to a file that was just deleted on the Mac."""
+    target = course / "exercises/stage3/file_owner/run.sh"
+    target.write_text((ROOT / "solutions/stage3/file_owner/run.sh").read_text())
+    assert all(docker.DockerVerifier().verify(str(target)).passed for _ in range(3))
+
+
+def test_a_timeout_also_ends_what_the_script_started(tmp_path):
+    with pytest.raises(docker.StepError, match="took longer than 1s"):
+        docker.sh(["bash", "-c", "(sleep 3; touch late) & wait"], cwd=tmp_path, timeout=1)
+    time.sleep(3)
+    assert not (tmp_path / "late").exists()
+
+
 @pytest.mark.parametrize("code, unsafe", [
     ("docker rm $(docker ps -aq)", True),
     ("docker rm -f $(docker ps --quiet -a)", True),
@@ -63,6 +84,9 @@ def test_a_wrong_answer_keeps_the_containers(course):
     ("docker system prune -f", True),
     ("docker container prune -f --filter label=dlearn.job=nightly", False),
     ('docker rm $(docker ps -aq --filter "label=dlearn.job=nightly")', False),
+    ('docker rm $(docker ps -aq --filter "status=exited")', True),
+    ("docker container prune -f --filter until=1h", True),
+    ("docker container prune -f --filter label!=dlearn.job=monthly", True),
     ("docker ps -a", False),
 ])
 def test_commands_that_touch_other_projects_do_not_run(code, unsafe):

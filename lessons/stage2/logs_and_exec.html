@@ -60,7 +60,7 @@ warning: 2 cities have no bookings
 50x.html    index.html
 / # exit
 </code></pre>
-<p><code>exit</code> ends the shell, not the container. For one command you do not need <code>-it</code>:</p>
+<p><code>exit</code> ends the shell, not the container. For one command you do not need <code>-it</code>. In an exercise file, leave out <code>-t</code>: the check has no terminal.</p>
 <pre><code class="language-bash">docker exec dlearn-web ls /usr/share/nginx/html
 </code></pre>
 <p>On a stopped container, <code>docker exec</code> fails with <code>Error response from daemon: container &lt;id&gt; is not running</code>.</p>

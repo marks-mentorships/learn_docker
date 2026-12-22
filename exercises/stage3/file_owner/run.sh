@@ -11,6 +11,7 @@
 # 4. Look at the owner:  ls -l out      Then press v.
 #
 # Run it again? First:  docker rm -f dlearn-writer
+# "Permission denied" on WSL? Root owns the old file:  rm -f out/report.txt
 
 mkdir -p out
 docker run --name dlearn-writer ____ -v "$PWD/out:/out" alpine:3.25.1 \

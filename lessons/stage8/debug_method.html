@@ -12,7 +12,7 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8p
 </head>
 <body>
 <h1>A method for broken containers</h1>
-<p>A container that worked on Friday is broken on Monday. Do not guess. Go through four steps, in order: <strong>state</strong>, <strong>logs</strong>, <strong>settings</strong>, <strong>look inside</strong>. Then change one thing and try again.</p>
+<p>Do not guess. Go through four steps, in order: <strong>state</strong>, <strong>logs</strong>, <strong>settings</strong>, <strong>look inside</strong>. Then change one thing and try again.</p>
 <p><img alt="A flowchart. Step 1, state: Created means read the error from run or up. Exited or Restarting leads to step 2, logs. Created includes exit code 127, command not found. Unhealthy leads to the healthcheck result. Exit code 137 means check OOMKilled. Step 3 is settings, step 4 is look inside. Then change one thing and try again." src="../../images/stage8/debug_method/01_four_steps.png" /></p>
 <h2>Step 1: state</h2>
 <pre><code class="language-bash">docker ps -a
@@ -55,10 +55,10 @@ docker compose ps -a
 </tr>
 </tbody>
 </table>
-<p>A <code>Created</code> container has empty logs, because no program ran. The error is also kept here:</p>
+<p>A <code>Created</code> container has empty logs, because no program ran. Its error is also here:</p>
 <pre><code class="language-bash">docker inspect --format '{{.State.Error}}' NAME
 </code></pre>
-<p>For an unhealthy container, the service log may say nothing. Read what the healthcheck itself got:</p>
+<p>For an unhealthy container, read what the healthcheck itself got:</p>
 <pre><code class="language-bash">docker inspect --format '{{json .State.Health}}' NAME
 </code></pre>
 <p>Look for <code>"Output"</code>, for example <code>127.0.0.1:6000 - no response</code>.</p>
@@ -67,16 +67,16 @@ docker compose ps -a
 docker compose logs SERVICE
 </code></pre>
 <p>Start at the <strong>first</strong> error. Later errors are often caused by it. In a Python traceback, skip the lines that start with <code>File</code>. Find the first line that starts with an error name, such as <code>KeyError:</code> or <code>psycopg.OperationalError:</code>.</p>
-<p>In a stack, fix the service that fails first. A service that waits for it stays in <code>Created</code> and has nothing to tell you.</p>
+<p>In a stack, fix the service that fails first. A service that waits for it stays in <code>Created</code>.</p>
 <h2>Step 3: settings</h2>
-<p>Is the value what you think it is? <code>docker inspect</code> shows what one container really got. <code>docker compose config</code> shows the whole file as Compose reads it: it finds YAML mistakes, and it shows ports, variables and healthchecks.</p>
+<p><code>docker inspect</code> shows what one container really got. <code>docker compose config</code> finds YAML mistakes and shows the whole file as Compose reads it.</p>
 <p>If a container runs but the page does not answer, compare two numbers: the <strong>right</strong> side of the <code>ports</code> line, and the port the program says it listens on in its log. When they differ, <code>curl</code> may say <code>Empty reply from server</code> or <code>Connection reset by peer</code>.</p>
 <h2>Step 4: look inside</h2>
 <pre><code class="language-bash">docker exec -it NAME sh                        # it is running
 docker run --rm -it IMAGE sh                   # it stops at once
 docker run --rm -it --entrypoint sh IMAGE      # the image has an ENTRYPOINT
 </code></pre>
-<p>Then <code>pwd</code> and <code>ls</code> show the folder you are in and the files that are there.</p>
+<p>Then use <code>pwd</code> and <code>ls</code>.</p>
 <h2>Messages and meanings</h2>
 <table>
 <thead>
@@ -120,16 +120,16 @@ docker run --rm -it --entrypoint sh IMAGE      # the image has an ENTRYPOINT
 </tr>
 </tbody>
 </table>
-<p>A program that is not Docker may also hold your port, and you may get no error at all. The page you open is then the other program&rsquo;s page.</p>
+<p>A program that is not Docker may also hold your port. You may then get no error, and see that program&rsquo;s page.</p>
 <h2>Worked example</h2>
-<p>A container should print a report. It does not.</p>
+<p>A container should print a report, but does not.</p>
 <pre><code class="language-bash">docker run -d --name dlearn-report python:3.13.18-slim-bookworm python -c 'import os; city = os.environ[&quot;CITY&quot;]; print(&quot;report for&quot;, city)'
 docker ps -a --filter name=dlearn-report
 </code></pre>
 <pre><code class="language-text">CONTAINER ID   IMAGE                          COMMAND                  CREATED         STATUS                    PORTS     NAMES
 0cdf42998d05   python:3.13.18-slim-bookworm   &quot;python -c 'import o…&quot;   3 seconds ago   Exited (1) 1 second ago             dlearn-report
 </code></pre>
-<p>It ended with code 1. Your id and times will differ. Read the logs:</p>
+<p>It ended with code 1. Read the logs:</p>
 <pre><code class="language-bash">docker logs dlearn-report
 </code></pre>
 <pre><code class="language-text">Traceback (most recent call last):
@@ -137,33 +137,29 @@ docker ps -a --filter name=dlearn-report
 ...
 KeyError: 'CITY'
 </code></pre>
-<p>The program wants a variable named <code>CITY</code>. Check what the container got:</p>
+<p>The program wants a variable <code>CITY</code>. Check what the container got:</p>
 <pre><code class="language-bash">docker inspect --format '{{.Config.Env}}' dlearn-report
 </code></pre>
 <pre><code class="language-text">[PATH=/usr/local/bin:... LANG=C.UTF-8 ... PYTHON_VERSION=3.13.18 ...]
 </code></pre>
-<p>There is no <code>CITY</code>. That is the cause. A container keeps its settings, so remove it and run a new one:</p>
+<p>There is no <code>CITY</code>. A container keeps its settings, so remove it and run a new one:</p>
 <pre><code class="language-bash">docker rm dlearn-report
 docker run --rm -e CITY=Hanoi python:3.13.18-slim-bookworm python -c 'import os; city = os.environ[&quot;CITY&quot;]; print(&quot;report for&quot;, city)'
 </code></pre>
 <pre><code class="language-text">report for Hanoi
 </code></pre>
 <h2>Memory</h2>
-<p>A container can have a memory limit, set with <code>--memory</code>. A process that goes over it is killed from outside, so it cannot log anything. The log just stops.</p>
+<p><code>--memory</code> sets a limit. A process that goes over it is killed from outside, so it cannot log anything. The log just stops.</p>
 <pre><code class="language-bash">docker inspect --format '{{.State.ExitCode}} {{.State.OOMKilled}} {{.HostConfig.Memory}}' NAME
 </code></pre>
 <pre><code class="language-text">137 true 134217728
 </code></pre>
-<p><strong>OOM</strong> means out of memory. The last number is the limit in bytes: divide by 1024 twice to get megabytes (here 128). Code 137 alone is not proof. <code>docker kill</code> gives 137 too, with <code>OOMKilled</code> false.</p>
-<p>On Mac and Windows, containers also share the memory of one virtual machine:</p>
-<ul>
-<li><strong>Mac:</strong> Docker Desktop, Settings, Resources.</li>
-<li><strong>WSL:</strong> the <code>.wslconfig</code> file in your Windows user folder sets the limit for WSL 2.</li>
-</ul>
+<p><strong>OOM</strong> means out of memory. The last number is the limit in bytes: divide by 1024 twice to get megabytes (here 128). Code 137 alone is not proof: <code>docker kill</code> gives it too, with <code>OOMKilled</code> false.</p>
+<p>On Mac and Windows, containers also share the memory of one virtual machine. <strong>Mac:</strong> see Docker Desktop, Settings, Resources. <strong>WSL:</strong> see the <code>.wslconfig</code> file in your Windows user folder.</p>
 <h2>Common mistakes</h2>
 <ul>
-<li>Using <code>docker ps</code> without <code>-a</code>, so the dead container is invisible.</li>
-<li>Changing several things at once. You do not learn which one helped.</li>
+<li>Using <code>docker ps</code> without <code>-a</code>.</li>
+<li>Changing several things at once.</li>
 <li>Editing <code>compose.yaml</code> and not running <code>docker compose up -d</code> again. After a code change, add <code>--build</code>.</li>
 </ul>
 <p>Press <code>n</code> and do the exercise.</p>

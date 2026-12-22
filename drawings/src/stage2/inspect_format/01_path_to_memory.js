@@ -10,5 +10,5 @@ line(400,510,400,660);line(1000,510,1000,685,{strokeWidth:6});line(1600,510,1600
 lines(['Status: running','ExitCode: 0'],400,725,44,65,'middle',GREY);
 text('Memory',1000,755,52);text('268435456',1000,830,44);
 lines(['Image: nginx:…','Env: […]'],1600,725,44,65,'middle',GREY);
-text("--format '{{.HostConfig.Memory}}'",1000,985,52);
+text("--format '{{\u2009.HostConfig.Memory}}'",1000,985,52);
 signature();

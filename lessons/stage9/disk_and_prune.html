@@ -107,11 +107,11 @@ Deleted: sha256:91785c617ed386771a77b6722bb52c51bb63454113cedae0660bb2c06208f7c3
 $ docker system df
 TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
 Images          5         3         1.9GB     815MB (42%)
-Containers      4         0         48MB      48MB (100%)
+Containers      2         0         19MB      19MB (100%)
 Local Volumes   3         0         210MB     210MB (100%)
 Build Cache     24        0         1.1GB     1.1GB
 </code></pre>
-<p>Again these are example totals, and your image id differs. Compare with the first table. There is one image and one container fewer. The volume count is still 3, because <code>down</code> keeps data. The small image shares its base with others, so it frees little.</p>
+<p>Again these are example totals, and your image id differs. Compare with the first table. There is one image fewer. Three containers are gone: the two finance ones, and the one from the stack. The volume count is still 3, because <code>down</code> keeps data. The small image shares its base with others, so it frees little.</p>
 <p><code>down -v</code> removes the volumes too:</p>
 <pre><code>$ docker compose -p dlearn-demo down -v
  Volume dlearn-demo_pgdata Removing

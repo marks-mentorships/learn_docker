@@ -79,7 +79,7 @@ stages:
         verifier: docker
         docker_checks:
           steps:
-            - {type: file_matches, expect: "docker (container )?run .*--name[ =]dlearn-once", message: "Write a docker run command with --name dlearn-once."}
+            - {type: file_matches, expect: 'docker (container )?run .*--name[ =]+["'']?dlearn-once', message: "Write a docker run command with --name dlearn-once."}
             - {type: run_script}
             - {type: output, expect: "^Python 3\\.13\\.18$", message: "The script must print Python 3.13.18. Give python --version after the image name."}
             - {type: absent, object: dlearn-once, message: "dlearn-once still exists. Add the flag that removes the container when it exits."}
@@ -94,7 +94,7 @@ stages:
         verifier: docker
         docker_checks:
           steps:
-            - {type: run_script}
+            - {type: run_script, timeout: 60}
             - {type: inspect, object: dlearn-web, format: "{{.State.Running}} {{.Config.Image}}", expect: "^true nginx:1\\.30\\.9-alpine$", message: "dlearn-web must be running from the image nginx:1.30.9-alpine. Check docker ps -a."}
 
       - id: container_lifecycle
@@ -230,7 +230,7 @@ stages:
         verifier: docker
         docker_checks:
           steps:
-            - {type: run_script}
+            - {type: run_script, timeout: 60}
             - {type: inspect, object: dlearn-web, format: "{{json .HostConfig.PortBindings}}", expect: '"80/tcp":\[\{"HostIp":"127\.0\.0\.1","HostPort":"18088"\}\]', message: "Publish 127.0.0.1:18088 on your computer to port 80 in the container."}
             - {type: http, url: "http://127.0.0.1:18088/", within: 15, expect: "Welcome to nginx!", message: "http://localhost:18088 does not answer with the nginx page."}
 
@@ -293,9 +293,8 @@ stages:
         quiz:     quiz/stage3.yaml
         verifier: docker
         docker_checks:
-          clean_files: [out]
           steps:
-            - {type: file_matches, expect: 'id -u.*id -g', message: "Call id -u and id -g in the flag, so the script works on every computer."}
+            - {type: file_matches, expect: '(?s)id -u.*id -g', message: "Call id -u and id -g in the flag, so the script works on every computer."}
             - {type: run_script}
             - {type: inspect, object: dlearn-writer, format: "{{.Config.User}}", expect: "^{uid}:{gid}$", message: "The container did not run with your user and group number."}
             - {type: file_text, path: out/report.txt, expect: "^written by user {uid}$", message: "out/report.txt was not written by your user."}
@@ -320,7 +319,7 @@ stages:
         docker_checks:
           steps:
             - {type: build, tag: dlearn-report}
-            - {type: inspect, kind: image, object: dlearn-report, format: "{{.Config.WorkingDir}} {{json .Config.Cmd}}", expect: '^/app \["python","report\.py"\]$', message: 'Set WORKDIR /app and CMD ["python", "report.py"].'}
+            - {type: inspect, kind: image, object: dlearn-report, format: "{{.Config.WorkingDir}} {{json .Config.Cmd}}", expect: '^/app/? \["python","report\.py"\]$', message: 'Set WORKDIR /app and CMD ["python", "report.py"].'}
             - {type: image_run, image: dlearn-report, expect: "^Hanoi,44,154,83500000$", message: "The container does not print the report. Run docker run --rm dlearn-report and read the output."}
 
       - id: install_dependency
@@ -357,6 +356,7 @@ stages:
           steps:
             - {type: build, tag: dlearn-city}
             - {type: image_run, image: dlearn-city, name: "without arguments", expect: "^Hanoi: 44 confirmed bookings$", message: "Without arguments the image must report Hanoi. Put the default arguments in CMD."}
+            - {type: inspect, kind: image, object: dlearn-city, name: "default in CMD", format: "{{json .Config.Cmd}}", expect: "Hanoi", message: "The default arguments, --city Hanoi, must be in CMD."}
             - {type: image_run, image: dlearn-city, name: "with --city Da Nang", args: [--city, "Da Nang"], expect: "^Da Nang: 43 confirmed bookings$", message: "docker run --rm dlearn-city --city \"Da Nang\" must report Da Nang. Put python and report.py in ENTRYPOINT."}
 
   - id: stage_5_layers
@@ -416,7 +416,7 @@ stages:
         docker_checks:
           steps:
             - {type: build, tag: dlearn-stages}
-            - {type: file_matches, name: "two stages", expect: "^COPY --from=build ", message: "Copy the summary out of the first stage with COPY --from=build."}
+            - {type: file_matches, name: "two stages", expect: '(?i)^\s*COPY\s.*--from=build\s', message: "Copy the summary out of the first stage with COPY --from=build."}
             - {type: image_run, image: dlearn-stages, name: "only the summary is left", entrypoint: ls, args: [-A, /app], expect: "\\Asummary\\.csv\\s*\\Z", message: "/app in the final image must hold summary.csv and nothing else."}
             - {type: image_run, image: dlearn-stages, name: "prints the summary", expect: "^Hanoi,100126$", message: "The image must still print the summary. Keep the CMD line in the last stage."}
 
@@ -496,7 +496,7 @@ stages:
           steps:
             - {type: prepare, script: setup.sh}
             - {type: file_matches, reject: "learn-docker", message: "The password learn-docker is still in compose.yaml."}
-            - {type: file_matches, name: "required variable", expect: "POSTGRES_PASSWORD: ?[\"']?\\$\\{POSTGRES_PASSWORD:?\\?", message: "Make POSTGRES_PASSWORD required: the form is ${NAME:?message}."}
+            - {type: file_matches, name: "required variable", expect: 'POSTGRES_PASSWORD["'']?\s*[:=]\s*["'']?\$\{POSTGRES_PASSWORD:?\?', message: "Make POSTGRES_PASSWORD required: the form is ${NAME:?message}."}
             - {type: compose_config, name: "password comes from the variable", set: {POSTGRES_PASSWORD: check-value}, path: services/db/environment/POSTGRES_PASSWORD, expect: "^check-value$", message: "compose config does not use the variable POSTGRES_PASSWORD."}
             - {type: compose_config, name: "default port", set: {POSTGRES_PASSWORD: check-value}, path: services/db/ports/0/published, expect: "^15432$", message: "Without DB_PORT your computer's port must be 15432."}
             - {type: compose_config, name: "port from DB_PORT", set: {POSTGRES_PASSWORD: check-value, DB_PORT: "15999"}, path: services/db/ports/0/published, expect: "^15999$", message: "DB_PORT=15999 must change your computer's port."}
@@ -521,6 +521,7 @@ stages:
           steps:
             - {type: compose_up}
             - {type: inspect, object: dlearn-health-db-1, format: "{{json .Config.Healthcheck.Test}}", expect: "pg_isready.*-h.*127\\.0\\.0\\.1", message: "The healthcheck must run pg_isready with -h 127.0.0.1."}
+            - {type: inspect, object: dlearn-health-db-1, name: "interval, timeout, retries", format: "{{with .Config.Healthcheck}}{{.Interval}} {{.Timeout}} {{.Retries}}{{end}}", expect: "^2s 3s 15$", message: "Set the three numbers from step 1: check every 2 seconds, 3 seconds for each try, 15 tries."}
             - {type: inspect, object: dlearn-health-db-1, format: "{{if .State.Health}}{{.State.Health.Status}}{{else}}no healthcheck{{end}}", within: 60, expect: "^healthy$", message: "db never became healthy. Read docker inspect --format '{{json .State.Health}}' dlearn-health-db-1."}
 
       - id: wait_for_db
@@ -552,6 +553,7 @@ stages:
           steps:
             - {type: compose_config, path: services/api/depends_on/load/condition, expect: "^service_completed_successfully$", message: "api must depend on load with the condition service_completed_successfully."}
             - {type: compose_up}
+            - {type: inspect, object: dlearn-app-api-1, format: "{{json .HostConfig.PortBindings}}", expect: '"8000/tcp":\[\{"HostIp":"127\.0\.0\.1","HostPort":"18088"\}\]', message: "Publish 127.0.0.1:18088 on your computer to port 8000 in the container."}
             - {type: http, url: "http://127.0.0.1:18088/cities", within: 30, expect: '"Hanoi": 44', message: "http://localhost:18088/cities does not answer with the cities. Read docker compose logs api."}
 
       - id: operate_a_stack
@@ -573,7 +575,7 @@ stages:
           clean_files: [site/index.html]
           steps:
             - {type: prepare, script: setup.sh}
-            - {type: run_script}
+            - {type: run_script, timeout: 60}
             - {type: inspect, object: dlearn-site-web-1, format: "{{.State.Status}}", expect: "^running$", message: "The service web must run in the background."}
             - {type: http, url: "http://127.0.0.1:18088/", within: 15, expect: "homestay version 2", message: "The page still shows version 1. The image must be built again."}
 
@@ -610,7 +612,7 @@ stages:
         docker_checks:
           steps:
             - {type: compose_up}
-            - {type: inspect, object: dlearn-noenv-db-1, format: "{{range .Config.Env}}{{println .}}{{end}}", expect: "^POSTGRES_PASSWORD=learn-docker$", message: "Set POSTGRES_PASSWORD to learn-docker."}
+            - {type: inspect, object: dlearn-noenv-db-1, format: "{{range .Config.Env}}{{println .}}{{end}}", expect: "^POSTGRES_PASSWORD=learn-docker$", reject: "^POSTGRES_HOST_AUTH_METHOD=trust$", message: "Set POSTGRES_PASSWORD to learn-docker, and do not use trust."}
             - {type: sql, object: dlearn-noenv-db-1, user: homestay, db: bookings, within: 60, query: "select 1", expect: "^1$", message: "The database does not answer. Read docker compose logs db."}
 
       - id: port_clash
@@ -626,6 +628,7 @@ stages:
             - {type: compose_up}
             - {type: http, name: "site on 18088", url: "http://127.0.0.1:18088/", within: 15, expect: "Welcome to nginx!", message: "site must answer on http://localhost:18088."}
             - {type: http, name: "docs on 18089", url: "http://127.0.0.1:18089/", within: 15, expect: "Welcome to nginx!", message: "docs must answer on http://localhost:18089. Change the computer's port, the middle number."}
+            - {type: inspect, name: "docs has 18089", object: dlearn-clash-docs-1, format: "{{json .HostConfig.PortBindings}}", expect: '"HostIp":"127\.0\.0\.1","HostPort":"18089"', message: "Move docs, not site: docs gets 127.0.0.1:18089 and site keeps 18088."}
 
       - id: wrong_host
         title: "Connection refused"
@@ -695,9 +698,9 @@ stages:
           steps:
             - {type: prepare, script: setup.sh}
             - {type: run_script}
-            - {type: absent, object: dlearn-night-1, message: "dlearn-night-1 still exists. The filter is label=dlearn.job=nightly."}
-            - {type: absent, object: dlearn-night-2, message: "dlearn-night-2 still exists. The filter is label=dlearn.job=nightly."}
-            - {type: absent, object: dlearn-night-3, message: "dlearn-night-3 still exists. The filter is label=dlearn.job=nightly."}
+            - {type: absent, object: dlearn-night-1, message: "dlearn-night-1 still exists. Filter on the label that the nightly runs have."}
+            - {type: absent, object: dlearn-night-2, message: "dlearn-night-2 still exists. Filter on the label that the nightly runs have."}
+            - {type: absent, object: dlearn-night-3, message: "dlearn-night-3 still exists. Filter on the label that the nightly runs have."}
             - {type: inspect, object: dlearn-monthly, format: "{{.State.Status}}", expect: "^exited$", message: "dlearn-monthly must survive. Filter on the label value too."}
 
       - id: down_or_down_v

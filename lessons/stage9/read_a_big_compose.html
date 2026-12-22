@@ -121,7 +121,7 @@ alpine:3.25.1
 python:3.13.18-slim-bookworm
 </code></pre>
 <p>The order of the lines can differ.</p>
-<p><img alt="The stack from the exercise as boxes. The metadata database is at the bottom. init waits until it is healthy. scheduler waits until init has completed. worker and web wait until the database is healthy. monitor is dashed because of its profile." src="../../images/stage9/read_a_big_compose/01_who_waits.png" /></p>
+<p><img alt="The services of reports.yaml as boxes. prepare runs once and ends. An arrow labelled completed with code 0 goes from prepare to report, which keeps running on port 18089. shell is dashed and off, because of its profile tools." src="../../images/stage9/read_a_big_compose/01_who_waits.png" /></p>
 <h2>What to take to the tool courses</h2>
 <p>Tools such as Airflow and Spark come with files like this.</p>
 <ul>

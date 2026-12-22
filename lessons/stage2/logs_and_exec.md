@@ -77,7 +77,7 @@ docker exec -it dlearn-web sh
 / # exit
 ```
 
-`exit` ends the shell, not the container. For one command you do not need `-it`:
+`exit` ends the shell, not the container. For one command you do not need `-it`. In an exercise file, leave out `-t`: the check has no terminal.
 
 ```bash
 docker exec dlearn-web ls /usr/share/nginx/html
