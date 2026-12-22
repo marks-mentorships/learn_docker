@@ -49,7 +49,7 @@ questions:
     options:
       a: "Run a prune and read what it removed"
       b: "Stop Docker and start it again"
-      c: "Run `docker system df` and compare the totals"
+      c: "Run `docker system df` and compare all of the totals"
       d: "List them with `docker ps -a` and that filter"
     answer: d
     explanation: |
