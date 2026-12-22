@@ -86,7 +86,7 @@ docker: Error response from daemon: Conflict. The container name &quot;/dlearn-a
 </code></pre>
 <h2>Common mistakes</h2>
 <ul>
-<li><strong>A flag after the image.</strong> <code>docker run nginx:1.30.9-alpine -d</code> gives <code>-d</code> to the container, not to Docker.</li>
+<li><strong>A flag after the image.</strong> <code>docker run --name dlearn-a nginx:1.30.9-alpine -d</code> gives <code>-d</code> to the container, not to Docker.</li>
 <li><strong>No tag.</strong> <code>nginx</code> means <code>nginx:latest</code>, which can change.</li>
 <li><strong>Forgetting <code>-d</code> for a server.</strong> Your terminal seems stuck. Press <code>Ctrl+C</code> to stop the server.</li>
 <li><strong>Reusing a name.</strong> Remove the old container first with <code>docker rm -f NAME</code>.</li>

@@ -34,15 +34,17 @@ docker ps -a --filter name=dlearn-quick
 <p>nginx stays up because it is a server: it waits for requests and does not end by itself.</p>
 <h2>Stop, start, remove</h2>
 <ul>
-<li><code>docker stop NAME</code> asks the main process to end (the signal SIGTERM). After 10 seconds it forces it (SIGKILL).</li>
+<li><code>docker stop NAME</code> asks the main process to end (it sends the signal SIGTERM, unless the image names another stop signal). After 10 seconds it forces it (SIGKILL).</li>
 <li><code>docker kill NAME</code> forces it at once.</li>
 <li><code>docker start NAME</code> starts the same container again: same name, same files. It also works on a created container.</li>
 <li><code>docker rm NAME</code> removes a container that is not running. <code>docker rm -f NAME</code> kills it first.</li>
 </ul>
-<pre><code class="language-text">$ docker rm dlearn-b
+<pre><code class="language-text">$ docker run -d --name dlearn-b nginx:1.30.9-alpine
+96fbceb2cb409c70987e3ea77bb144f1f7d389c150a75734948ee3012f4ddd01
+$ docker rm dlearn-b
 Error response from daemon: cannot remove container &quot;dlearn-b&quot;: container is running: stop the container before removing or force remove
 </code></pre>
-<p>nginx handles SIGTERM and stops in less than 1 second, with exit code 0. <code>sleep 600</code> as the main process is different. Linux ignores a signal for the main process when the program has no code for that signal. <code>sleep</code> has none, so Docker waits 10 seconds and then kills it. The exit code is 137.</p>
+<p>The nginx image names SIGQUIT as its stop signal. nginx reacts to it and stops in less than 1 second, with exit code 0. <code>sleep 600</code> as the main process is different. Linux ignores a signal for the main process when the program has no code for that signal. <code>sleep</code> has none, so Docker waits 10 seconds and then kills it. The exit code is 137.</p>
 <h2>Exit codes</h2>
 <p>When the main process ends, it leaves a number: the <strong>exit code</strong>.</p>
 <table>
@@ -101,7 +103,7 @@ docker inspect --format '{{.State.ExitCode}}' dlearn-x
 created 127
 </code></pre>
 <h2>Clean up</h2>
-<pre><code class="language-bash">docker rm -f dlearn-quick dlearn-x dlearn-nf
+<pre><code class="language-bash">docker rm -f dlearn-quick dlearn-x dlearn-nf dlearn-b
 </code></pre>
 <h2>Common mistakes</h2>
 <ul>

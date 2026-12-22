@@ -111,7 +111,7 @@ docker rm -f dlearn-a dlearn-b
 
 ## Common mistakes
 
-- **A flag after the image.** `docker run nginx:1.30.9-alpine -d` gives `-d` to the container, not to Docker.
+- **A flag after the image.** `docker run --name dlearn-a nginx:1.30.9-alpine -d` gives `-d` to the container, not to Docker.
 - **No tag.** `nginx` means `nginx:latest`, which can change.
 - **Forgetting `-d` for a server.** Your terminal seems stuck. Press `Ctrl+C` to stop the server.
 - **Reusing a name.** Remove the old container first with `docker rm -f NAME`.

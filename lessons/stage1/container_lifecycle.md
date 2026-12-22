@@ -34,17 +34,19 @@ nginx stays up because it is a server: it waits for requests and does not end by
 
 ## Stop, start, remove
 
-- `docker stop NAME` asks the main process to end (the signal SIGTERM). After 10 seconds it forces it (SIGKILL).
+- `docker stop NAME` asks the main process to end (it sends the signal SIGTERM, unless the image names another stop signal). After 10 seconds it forces it (SIGKILL).
 - `docker kill NAME` forces it at once.
 - `docker start NAME` starts the same container again: same name, same files. It also works on a created container.
 - `docker rm NAME` removes a container that is not running. `docker rm -f NAME` kills it first.
 
 ```text
+$ docker run -d --name dlearn-b nginx:1.30.9-alpine
+96fbceb2cb409c70987e3ea77bb144f1f7d389c150a75734948ee3012f4ddd01
 $ docker rm dlearn-b
 Error response from daemon: cannot remove container "dlearn-b": container is running: stop the container before removing or force remove
 ```
 
-nginx handles SIGTERM and stops in less than 1 second, with exit code 0. `sleep 600` as the main process is different. Linux ignores a signal for the main process when the program has no code for that signal. `sleep` has none, so Docker waits 10 seconds and then kills it. The exit code is 137.
+The nginx image names SIGQUIT as its stop signal. nginx reacts to it and stops in less than 1 second, with exit code 0. `sleep 600` as the main process is different. Linux ignores a signal for the main process when the program has no code for that signal. `sleep` has none, so Docker waits 10 seconds and then kills it. The exit code is 137.
 
 ## Exit codes
 
@@ -99,7 +101,7 @@ created 127
 ## Clean up
 
 ```bash
-docker rm -f dlearn-quick dlearn-x dlearn-nf
+docker rm -f dlearn-quick dlearn-x dlearn-nf dlearn-b
 ```
 
 ## Common mistakes
