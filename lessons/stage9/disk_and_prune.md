@@ -93,7 +93,23 @@ DRIVER    VOLUME NAME
 local     dlearn-demo_pgdata
 ```
 
-`down` removed the container and the network. The named volume stayed. `down -v` removes the volumes too:
+`down` removed the container and the network. The named volume stayed. An also removes an image she no longer needs:
+
+```
+$ docker rmi dlearn-report:1
+Untagged: dlearn-report:1
+Deleted: sha256:91785c617ed386771a77b6722bb52c51bb63454113cedae0660bb2c06208f7c3
+$ docker system df
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          5         3         1.9GB     815MB (42%)
+Containers      4         0         48MB      48MB (100%)
+Local Volumes   3         0         210MB     210MB (100%)
+Build Cache     24        0         1.1GB     1.1GB
+```
+
+Again these are example totals, and your image id differs. Compare with the first table. There is one image and one container fewer. The volume count is still 3, because `down` keeps data. The small image shares its base with others, so it frees little.
+
+`down -v` removes the volumes too:
 
 ```
 $ docker compose -p dlearn-demo down -v

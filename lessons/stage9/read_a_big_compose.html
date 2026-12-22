@@ -46,7 +46,7 @@ services:
       &lt;&lt;: *job-env
       REPORT_CITY: Da Lat
     ports:
-      - &quot;127.0.0.1:${REPORT_PORT:-18091}:8000&quot;
+      - &quot;127.0.0.1:${REPORT_PORT:-18089}:8000&quot;
     depends_on:
       prepare:
         condition: service_completed_successfully
@@ -63,7 +63,7 @@ services:
 <li>A list or a nested block is replaced as a whole, not merged. That is why the file names the inner block <code>&amp;job-env</code> and pastes it again under <code>environment</code>.</li>
 </ul>
 <h2>Variables with defaults</h2>
-<p><code>${REPORT_PORT:-18091}</code> means: use <code>REPORT_PORT</code> if it is set and not empty, else 18091. These are the settings you may change. Search a new file for <code>${</code> to find them.</p>
+<p><code>${REPORT_PORT:-18089}</code> means: use <code>REPORT_PORT</code> if it is set and not empty, else 18089. These are the settings you may change. Search a new file for <code>${</code> to find them.</p>
 <h2>Jobs that run once</h2>
 <p><code>prepare</code> does its work and ends. <code>report</code> waits for it with <code>service_completed_successfully</code>, so it starts only after exit code 0. Big tools use this for an <code>init</code> job that creates database tables. <code>service_healthy</code> is different: it waits for a service that keeps running.</p>
 <p><code>command:</code> replaces the image&rsquo;s <code>CMD</code>. <code>entrypoint:</code> replaces its <code>ENTRYPOINT</code>.</p>
@@ -93,7 +93,7 @@ services:
       - mode: ingress
         host_ip: 127.0.0.1
         target: 8000
-        published: &quot;18091&quot;
+        published: &quot;18089&quot;
         protocol: tcp
     volumes:
       - type: bind

@@ -39,7 +39,7 @@ services:
       <<: *job-env
       REPORT_CITY: Da Lat
     ports:
-      - "127.0.0.1:${REPORT_PORT:-18091}:8000"
+      - "127.0.0.1:${REPORT_PORT:-18089}:8000"
     depends_on:
       prepare:
         condition: service_completed_successfully
@@ -59,7 +59,7 @@ services:
 
 ## Variables with defaults
 
-`${REPORT_PORT:-18091}` means: use `REPORT_PORT` if it is set and not empty, else 18091. These are the settings you may change. Search a new file for `${` to find them.
+`${REPORT_PORT:-18089}` means: use `REPORT_PORT` if it is set and not empty, else 18089. These are the settings you may change. Search a new file for `${` to find them.
 
 ## Jobs that run once
 
@@ -98,7 +98,7 @@ $ docker compose -f reports.yaml config
       - mode: ingress
         host_ip: 127.0.0.1
         target: 8000
-        published: "18091"
+        published: "18089"
         protocol: tcp
     volumes:
       - type: bind
