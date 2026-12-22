@@ -1,0 +1,9 @@
+name: dlearn-noenv
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: homestay
+      POSTGRES_PASSWORD: learn-docker
+      POSTGRES_DB: bookings

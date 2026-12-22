@@ -21,9 +21,7 @@ The course runs on the shared engine, [learn_engine](https://github.com/marks-me
 
 An exercise has no page of its own. Its `lesson:` names the page that teaches it, and that page must cover everything the exercise needs. Never change an `id`: `progress.txt` stores it.
 
-After you write Markdown, build the HTML: `uv run python build_lessons.py lessons/stageN/<id>.md`. Never edit `.html` by hand. The `.md` file is the source. The build turns `--` into a dash outside code, so always write flags in backticks.
-
-`build_lessons.py` and `drawings/` are not in the repo until the build starts. SPEC.md, section 7, says where to copy them from.
+How to build a page and a drawing: see "Building lessons and drawings" below.
 
 In `curriculum.yaml`, `given:` lists the files next to the exercise file. The engine's lint uses it to know that they belong to the item. Keep it up to date.
 
@@ -104,26 +102,77 @@ SPEC.md, section 5, lists the step types. `verifier/docker.py` has the code.
 - The engine shuffles options. In an explanation write "option b", never "the first option" or "all of the above".
 - Ask what happens in a situation, not for a definition.
 
-## Drawings
+## Building lessons and drawings
 
-Ink on white, handwriting, one violet highlight on the point, at most one blue accent. SPEC.md describes one drawing per lesson. Draw real names, ports and commands from the course. Render with `uv run python drawings/render.py drawings/src/stageN/<id>/NN_name.js`. Open every picture and check for cut-off text, overlaps and wrong data. The alt text says what the picture shows.
+Run every command from the repo root. If your shell has another environment active, put `env -u VIRTUAL_ENV` before `uv run`.
+
+**Files.** One lesson page has these:
+
+| What | Path |
+|---|---|
+| Source, which you write | `lessons/stageN/<lesson id>.md` |
+| Page, which you build | `lessons/stageN/<lesson id>.html` |
+| Drawing source, which you write | `drawings/src/stageN/<lesson id>/NN_name.js` (`01_`, `02_`, in reading order, lower case) |
+| Picture, which you render | `images/stageN/<lesson id>/NN_name.png` (the same name) |
+
+Commit all four. Link the picture from the Markdown as `![alt text](../../images/stageN/<lesson id>/NN_name.png)`. The alt text says what the picture shows.
+
+**Build one page.** Never edit `.html` by hand. Build again after every change to the `.md`.
+
+```bash
+uv run python build_lessons.py lessons/stage0/welcome.md
+```
+
+The first line of the `.md` must be `# Title`: it becomes the page title. The build turns `--` into a dash outside code, so always write flags in backticks. Without a path the script rebuilds every page, also those of other agents: always give your own paths.
+
+**Render one drawing.** It needs Node 22 and `drawings/node_modules`:
+
+```bash
+~/.nvm/versions/node/v22.23.2/bin/node drawings/render.mjs drawings/src/stage0/welcome/01_same_box.js
+```
+
+If `drawings/node_modules` is missing, run `npm ci` in `drawings/` with Node 22, then `npx playwright install chromium-headless-shell`, once. Without a path the script renders every drawing.
+
+**The drawing file** starts with two header lines that the renderer needs. Without them it skips the file and ends with exit code 1.
+
+```js
+// size: 2000x1050
+// out: images/stage0/welcome/01_same_box.png
+// Reader gets: one sentence, what the reader understands at a glance.
+```
+
+The path after `out:` starts at the repo root. Below the headers comes plain JavaScript. The helpers are in `drawings/render.mjs`: `rect ell line curve arrow highlight text lines cyl frame person signature`. The colours are `INK GREY BLUE VIOLET`. Start from `drawings/src/stage0/welcome/01_same_box.js`.
+
+**Size and style**
+
+- 2000 wide, 900 to 1250 tall. The page shows it at about 812 wide, so text is 40 or bigger, never under 34.
+- Black ink on white, hand-drawn rough.js lines, the handwriting font for every word. No logos and no icons.
+- At most one violet `highlight()`, behind the thing to see first. Call it before you draw the ink on top.
+- At most one blue accent: one arrow or one circle. Everything else is black or grey.
+- Real data: names, ports, commands and output from the course, the same as in the lesson text.
+- One idea per picture, with few words. SPEC.md describes one drawing per lesson, under **Draw**.
+- End with `signature()`. Nothing may overlap it.
+
+Open every PNG after you render it. Check for cut-off text, overlaps, lines through words and wrong data.
 
 ## Tests
 
 ```bash
 uv sync
-uv run pytest -q                          # every scaffold fails, every solution passes; about 6 minutes
+uv run pytest -q                          # all 38 exercises: scaffold fails, solution passes; needs Docker, 6 to 9 minutes
 uv run pytest -q -k "bind_mount or wait_for_db"
 uv run docker-learn lint                  # curriculum and files agree
 ```
+
+`tests/test_exercises.py` walks every exercise with the verifier. `tests/test_engine_smoke.py` runs one exercise through the real `docker-learn verify`. CI runs both and the lint.
 
 The tests work on a copy of the course, but they use the real Docker on this computer and remove everything named `dlearn-`. Never run them twice at the same time, and not while somebody uses the course on the same computer.
 
 ## Rules for agents working in parallel
 
-- Touch only your own stage's files: `lessons/stageN/`, `hints/stageN/`, `quiz/stageN.yaml`, `images/stageN/`.
+- Touch only your own stage's files: `lessons/stageN/`, `hints/stageN/`, `quiz/stageN.yaml`, `drawings/src/stageN/`, `images/stageN/`.
 - `exercises/`, `originals/`, `solutions/`, `verifier/`, `cli/`, `tests/`, `data/` and `curriculum.yaml` come from SPEC.md and are tested. If something there is wrong, say so in your report.
-- All agents share one Docker, and the verifier removes every `dlearn-` object. Only one agent at a time may run a check or the tests. To try a lesson command while others work, use another prefix, clean up by name, and write `dlearn-` in the page.
+- All agents share one Docker, and the verifier removes every `dlearn-` object. Only one agent at a time may run a check or the tests. To try a lesson command while others work, use another prefix (for example `s3try-` for stage 3), clean up by name, and write `dlearn-` in the page. The ports 15432, 18088 and 18089 can also be taken by another agent: try on another port and write the course port in the page. Do not run `docker-learn cleanup` or `docker-learn reset` while others work.
 - Never stop, remove or prune anything that you did not start.
 - Do not commit or push unless your task says so.
 - Link only to public repos of the organisation, never to a private course.

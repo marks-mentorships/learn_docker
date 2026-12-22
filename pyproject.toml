@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docker-learn"
+version = "0.1.0"
+description = "Learn Docker: an interactive terminal course for people who work with data."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "learn-engine @ git+https://github.com/marks-mentorships/learn_engine@v0.1.1",
+]
+
+[dependency-groups]
+dev = ["pytest>=9"]
+
+[project.scripts]
+docker-learn = "cli.main:app"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["cli*", "verifier*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

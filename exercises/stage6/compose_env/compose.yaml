@@ -1,0 +1,25 @@
+# Exercise: Take the password out of the file
+#
+# This file has a password in it, so it cannot go to Git. Move it to .env, a file
+# that Compose reads by itself and that Git ignores.
+#
+# 1. Make your .env from the example:  cp env.example .env
+#    It sets POSTGRES_PASSWORD. Read it.
+# 2. Below, replace the password with the variable POSTGRES_PASSWORD.
+#    If it is missing, Compose must stop with the message: set it in .env
+# 3. Replace the host port 15432 with the variable DB_PORT, default 15432.
+# 4. See the result:  docker compose config
+#    Try another port:  DB_PORT=15999 docker compose config
+# 5. Press v.
+
+name: dlearn-env
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: homestay
+      POSTGRES_PASSWORD: learn-docker
+      POSTGRES_DB: bookings
+    ports:
+      - "127.0.0.1:15432:5432"

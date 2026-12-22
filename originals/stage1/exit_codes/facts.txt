@@ -1,0 +1,18 @@
+# Exercise: Read four exit codes
+#
+# setup.sh starts four containers. Each one ends in a different way.
+#
+# 1. Run:  bash setup.sh
+# 2. List them, stopped ones too:  docker ps -a --filter name=dlearn-exit
+# 3. Read one exit code:
+#      docker inspect --format '{{.State.ExitCode}}' dlearn-exit-ok
+# 4. Write the four codes below. Then press v.
+
+# dlearn-exit-ok: the command finished its work
+ok=
+# dlearn-exit-error: Python could not open a script
+error=
+# dlearn-exit-killed: someone ran docker kill
+killed=
+# dlearn-exit-notfound: the command does not exist in the image
+notfound=

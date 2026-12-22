@@ -1,0 +1,17 @@
+# Exercise: What went wrong in the load?
+#
+# A container loaded bookings overnight. It stopped early. Its logs say why.
+#
+# 1. Run:  bash setup.sh
+# 2. Read the logs:  docker logs dlearn-loader
+#    Only the last lines:  docker logs --tail 5 dlearn-loader
+# 3. Write the answers below. Then press v.
+
+# The booking_id of the row that broke the load
+bad_booking=
+# The word in that row that is not a number
+bad_value=
+# How many rows loaded before it stopped
+rows_loaded=
+# The exit code of the container
+exit_code=

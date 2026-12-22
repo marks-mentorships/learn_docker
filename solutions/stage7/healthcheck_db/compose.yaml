@@ -1,0 +1,14 @@
+name: dlearn-health
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: homestay
+      POSTGRES_PASSWORD: learn-docker
+      POSTGRES_DB: bookings
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "homestay", "-d", "bookings"]
+      interval: 2s
+      timeout: 3s
+      retries: 15

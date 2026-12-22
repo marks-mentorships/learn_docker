@@ -1,0 +1,4 @@
+db.secret
+.venv
+raw
+Dockerfile

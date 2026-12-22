@@ -1,0 +1,20 @@
+name: dlearn-stack
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: homestay
+      POSTGRES_PASSWORD: learn-docker
+      POSTGRES_DB: bookings
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  load:
+    build: ./load
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: learn-docker
+
+volumes:
+  pgdata:

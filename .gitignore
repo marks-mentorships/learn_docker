@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+
+# Learner state and files the exercises make
+progress.txt
+curriculum.html
+certificate.html
+exercises/stage2/copy_out/summary.csv
+exercises/stage3/file_owner/out/
+exercises/stage5/dockerignore/db.secret
+exercises/stage5/dockerignore/raw/
+exercises/stage6/compose_env/.env
+exercises/stage7/rebuild_service/site/index.html
+.DS_Store
+node_modules

@@ -54,7 +54,7 @@ Every scaffold, solution, support file and check rule in this file was run on 22
 | Docker Engine | 24 or newer | Stated minimum. Tested on 29.8.2 only |
 | Docker Compose | 2.20 or newer | Checked by `docker_ready`. Tested on 5.5.0 only |
 | Python on the computer | 3.11 or newer | For the course command |
-| `learn_engine` | `v0.1.0` | |
+| `learn_engine` | `v0.1.1` | |
 
 The four tagged images and `hello-world` were pulled, and both Python packages were installed and imported on the host and inside the images. All images except `hello-world` were checked for `amd64` and `arm64` manifests.
 
@@ -162,9 +162,7 @@ Local image sizes from `docker images` (unpacked, on arm64): python 209 MB, post
 
 1. Save the script below outside the repo, for example as `/tmp/unpack.py`, and run `python3 /tmp/unpack.py` in the repo root. It writes every file shown in sections 8 and 9 (exercises, solutions, `verifier/`, `cli/`, `tests/`, `data/`, `pyproject.toml`, `.gitignore`), copies the shared ones, and fills `originals/`. Do not retype them. It overwrites files that exist.
 2. `uv sync`, then `uv run pytest -q`. It must be green before you write a lesson. It needs Docker and about 6 minutes.
-3. Copy the page tools. They are not in this document:
-   - `build_lessons.py`, `LICENSE`, `GLOSSARY.md` (as a form to fill in) and `github/workflows/ci.yml` (to `.github/workflows/`) from `src/learn_engine/template/` in [learn_engine](https://github.com/marks-mentorships/learn_engine). The `markdown` package comes with the engine. Build a page with `uv run python build_lessons.py lessons/stageN/<id>.md`.
-   - `drawings/helpers.js`, `drawings/render.py`, `drawings/package.json`, `drawings/package-lock.json` and `images/fonts/` from [learn_git_github](https://github.com/marks-mentorships/learn_git_github). Render with `uv run python drawings/render.py drawings/src/stageN/<id>/NN_name.js`. Add `node_modules/` to `.gitignore`. This renderer was not run for this course.
+3. The page tools are not in this document. They are in the repo: `build_lessons.py`, from the template in [learn_engine](https://github.com/marks-mentorships/learn_engine), and `drawings/`, from [learn_snowflake](https://github.com/marks-mentorships/learn_snowflake). CLAUDE.md, "Building lessons and drawings", has the commands.
 4. Per stage: lessons (`lessons/stageN/<id>.md` and the built `.html`), hints (`hints/stageN/<id>.md`, from this file), the quiz (`quiz/stageN.yaml`) and the drawings.
 5. `uv run docker-learn lint` must report no errors.
 6. Before publishing, one full run on Windows with WSL and one on Docker Desktop for Mac.
@@ -4004,7 +4002,7 @@ description = "Learn Docker: an interactive terminal course for people who work 
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "learn-engine @ git+https://github.com/marks-mentorships/learn_engine@v0.1.0",
+    "learn-engine @ git+https://github.com/marks-mentorships/learn_engine@v0.1.1",
 ]
 
 [dependency-groups]
@@ -4042,4 +4040,6 @@ exercises/stage5/dockerignore/db.secret
 exercises/stage5/dockerignore/raw/
 exercises/stage6/compose_env/.env
 exercises/stage7/rebuild_service/site/index.html
+.DS_Store
+node_modules
 ```

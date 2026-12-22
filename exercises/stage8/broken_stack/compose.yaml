@@ -1,0 +1,48 @@
+# Exercise: Fix the whole stack
+#
+# Database, loader, API. A colleague changed this file late on a Friday. It has
+# four mistakes. The code in load/ and api/ is correct.
+#
+# 1. Start it:  docker compose up -d --build
+# 2. Work from the first error to the next:
+#      docker compose ps -a
+#      docker compose logs <service>
+#      docker compose config
+# 3. Done when http://localhost:18088/cities shows four cities. Then press v.
+#
+# Start over:  docker compose down -v
+
+name: dlearn-final
+
+services:
+  db:
+    image: postgres:17.12-alpin
+    environment:
+      POSTGRES_USER: homestay
+      POSTGRES_PASSWORD: learn-docker
+      POSTGRES_DB: bookings
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-p", "15432", "-U", "homestay", "-d", "bookings"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+
+  load:
+    build: ./load
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: learn_docker
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: ./api
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: learn-docker
+    ports:
+      - "127.0.0.1:18088:80"
+    depends_on:
+      load:
+        condition: service_completed_successfully

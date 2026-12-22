@@ -1,0 +1,10 @@
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_PASSWORD: learn-docker
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

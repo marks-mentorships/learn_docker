@@ -1,0 +1,6 @@
+services_started=5
+web_host_port=18090
+runs_once=init
+database_host=metadata
+dags_writable=no
+monitor_profile=debug

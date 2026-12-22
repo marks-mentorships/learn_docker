@@ -1,0 +1,11 @@
+name: dlearn-first
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: homestay
+      POSTGRES_PASSWORD: learn-docker
+      POSTGRES_DB: bookings
+    ports:
+      - "127.0.0.1:15432:5432"

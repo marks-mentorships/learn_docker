@@ -1,0 +1,20 @@
+# Exercise: The job with no error message
+#
+# A job read a big file and died. Its logs show no error at all.
+#
+# 1. Run:  bash setup.sh
+# 2. Read the logs:  docker logs dlearn-bigjob
+# 3. Ask Docker how it ended:
+#      docker inspect --format '{{json .State}}' dlearn-bigjob
+#    And how much memory it was allowed to use, in bytes:
+#      docker inspect --format '{{.HostConfig.Memory}}' dlearn-bigjob
+# 4. Write the answers below. Then press v.
+
+# The last line in the logs
+last_log_line=
+# The exit code
+exit_code=
+# Did it run out of memory? true or false
+oom_killed=
+# The memory limit in megabytes (bytes / 1024 / 1024)
+limit_mb=

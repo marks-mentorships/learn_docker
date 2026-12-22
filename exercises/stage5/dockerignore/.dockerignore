@@ -1,0 +1,13 @@
+# Exercise: Keep files out of the image
+#
+# The Dockerfile here says COPY . . so everything in this folder goes into the
+# image: a password file, a virtual environment and raw exports.
+#
+# 1. Run:  bash setup.sh      It makes db.secret, .venv/ and raw/
+# 2. Build and look:
+#      docker build -t dlearn-ignore .
+#      docker run --rm dlearn-ignore ls -A
+# 3. Below, write one line for each thing that must stay out:
+#      db.secret, the .venv folder, the raw folder, and Dockerfile
+# 4. Build and look again. Only report.py, bookings.csv, setup.sh and
+#    .dockerignore should be left. Then press v.

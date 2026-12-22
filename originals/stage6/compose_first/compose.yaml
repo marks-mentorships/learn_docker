@@ -1,0 +1,20 @@
+# Exercise: From docker run to compose
+#
+# Turn this command into a compose file:
+#
+#   docker run -d -p 127.0.0.1:15432:5432 \
+#     -e POSTGRES_USER=homestay -e POSTGRES_PASSWORD=learn-docker -e POSTGRES_DB=bookings \
+#     postgres:17.12-alpine
+#
+# 1. Under db, add the keys image, environment and ports.
+#    Put quotes around the port line.
+# 2. Check that Docker can read the file:  docker compose config
+# 3. Start it:  docker compose up -d       Look:  docker compose ps
+# 4. Press v.
+#
+# Start over:  docker compose down -v
+
+name: dlearn-first
+
+services:
+  db:

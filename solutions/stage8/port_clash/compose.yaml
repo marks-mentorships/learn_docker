@@ -1,0 +1,12 @@
+name: dlearn-clash
+
+services:
+  site:
+    image: nginx:1.30.9-alpine
+    ports:
+      - "127.0.0.1:18088:80"
+
+  docs:
+    image: nginx:1.30.9-alpine
+    ports:
+      - "127.0.0.1:18089:80"

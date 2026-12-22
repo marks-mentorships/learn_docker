@@ -1,0 +1,19 @@
+# Exercise: The database that will not start
+#
+# 1. Start it:  docker compose up -d
+#    Compose says Started. Now look:  docker compose ps -a
+# 2. Read why it stopped:  docker compose logs db
+# 3. Fix this file. Use the password learn-docker.
+#    Do not switch the password check off.
+# 4. Start it again. Then press v.
+#
+# Start over:  docker compose down -v
+
+name: dlearn-noenv
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: homestay
+      POSTGRES_DB: bookings

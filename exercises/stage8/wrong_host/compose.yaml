@@ -1,0 +1,36 @@
+# Exercise: Connection refused
+#
+# The database is healthy. The loader still cannot reach it.
+#
+# 1. Start it:  docker compose up -d --build
+# 2. Read the loader:  docker compose logs load
+#    Which address does it try? What is that address, seen from inside the
+#    load container?
+# 3. Fix one value in this file. Do not publish any port.
+# 4. Start it again:  docker compose up -d      Then press v.
+#
+# Start over:  docker compose down -v
+
+name: dlearn-host
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: homestay
+      POSTGRES_PASSWORD: learn-docker
+      POSTGRES_DB: bookings
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "homestay", "-d", "bookings"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  load:
+    build: ./load
+    environment:
+      DB_HOST: localhost
+      DB_PASSWORD: learn-docker
+    depends_on:
+      db:
+        condition: service_healthy

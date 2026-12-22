@@ -1,0 +1,4 @@
+bad_booking=B0038
+bad_value=three
+rows_loaded=37
+exit_code=1

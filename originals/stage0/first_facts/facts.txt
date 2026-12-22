@@ -1,0 +1,20 @@
+# Exercise: Where does a container run?
+#
+# Your computer runs macOS or Windows. What does a container see? Find out.
+# Run these commands in your terminal and read the output:
+#
+#   docker version --format '{{.Server.Os}}'
+#   docker run --rm python:3.13.18-slim-bookworm cat /etc/os-release
+#   docker run --rm python:3.13.18-slim-bookworm python --version
+#   docker run --rm alpine:3.25.1 cat /etc/os-release
+#
+# Write each answer after the = sign. Then press v.
+
+# The operating system the Docker server reports, one word
+server_os=
+# The ID= value inside the python image
+python_image_distro=
+# The ID= value inside the alpine image
+alpine_image_distro=
+# The Python version inside the python image, numbers only (like 1.2.3)
+python_version=

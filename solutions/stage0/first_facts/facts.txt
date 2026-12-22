@@ -1,0 +1,4 @@
+server_os=linux
+python_image_distro=debian
+alpine_image_distro=alpine
+python_version=3.13.18

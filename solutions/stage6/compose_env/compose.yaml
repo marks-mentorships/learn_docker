@@ -1,0 +1,11 @@
+name: dlearn-env
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: homestay
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: bookings
+    ports:
+      - "127.0.0.1:${DB_PORT:-15432}:5432"

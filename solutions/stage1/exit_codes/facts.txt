@@ -1,0 +1,4 @@
+ok=0
+error=2
+killed=137
+notfound=127

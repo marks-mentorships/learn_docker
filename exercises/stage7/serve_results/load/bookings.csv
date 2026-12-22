@@ -1,0 +1,241 @@
+booking_id,city,booked_on,nights,price_vnd,status
+B0001,Hoi An,2026-01-03,2,600000,confirmed
+B0002,Hoi An,2026-03-22,1,650000,cancelled
+B0003,Hanoi,2026-02-15,1,450000,confirmed
+B0004,Hoi An,2026-01-20,4,750000,cancelled
+B0005,Da Lat,2026-03-04,3,400000,confirmed
+B0006,Da Nang,2026-01-09,1,800000,confirmed
+B0007,Da Lat,2026-03-07,4,600000,confirmed
+B0008,Hoi An,2026-03-16,4,750000,confirmed
+B0009,Hoi An,2026-01-05,2,600000,cancelled
+B0010,Hanoi,2026-01-10,2,600000,confirmed
+B0011,Da Nang,2026-01-19,2,800000,confirmed
+B0012,Hoi An,2026-01-16,5,550000,confirmed
+B0013,Da Lat,2026-02-27,4,550000,confirmed
+B0014,Da Lat,2026-01-21,1,450000,confirmed
+B0015,Hanoi,2026-03-26,6,500000,confirmed
+B0016,Da Nang,2026-03-24,3,650000,confirmed
+B0017,Hoi An,2026-01-24,4,750000,confirmed
+B0018,Hanoi,2026-03-31,4,450000,cancelled
+B0019,Hanoi,2026-02-26,5,550000,cancelled
+B0020,Da Nang,2026-03-31,4,800000,confirmed
+B0021,Hanoi,2026-03-06,5,550000,confirmed
+B0022,Hoi An,2026-01-11,3,650000,confirmed
+B0023,Da Lat,2026-01-24,4,400000,confirmed
+B0024,Da Lat,2026-01-27,4,550000,confirmed
+B0025,Da Lat,2026-02-18,5,500000,cancelled
+B0026,Da Nang,2026-01-02,6,800000,confirmed
+B0027,Da Nang,2026-01-06,6,800000,cancelled
+B0028,Da Nang,2026-01-07,5,750000,cancelled
+B0029,Da Nang,2026-02-19,2,800000,confirmed
+B0030,Hanoi,2026-02-18,5,500000,confirmed
+B0031,Da Lat,2026-02-28,3,500000,cancelled
+B0032,Hanoi,2026-01-31,4,500000,confirmed
+B0033,Hanoi,2026-02-26,2,650000,confirmed
+B0034,Hanoi,2026-01-22,5,500000,cancelled
+B0035,Da Lat,2026-02-21,3,550000,confirmed
+B0036,Hanoi,2026-01-09,3,550000,confirmed
+B0037,Hoi An,2026-03-02,6,550000,confirmed
+B0038,Da Nang,2026-03-19,2,600000,confirmed
+B0039,Da Nang,2026-01-26,2,800000,confirmed
+B0040,Da Lat,2026-02-19,1,600000,confirmed
+B0041,Da Lat,2026-03-25,6,400000,confirmed
+B0042,Hanoi,2026-02-06,1,500000,confirmed
+B0043,Da Nang,2026-03-12,3,700000,confirmed
+B0044,Da Lat,2026-02-20,5,400000,confirmed
+B0045,Da Lat,2026-02-22,4,550000,cancelled
+B0046,Hoi An,2026-02-15,6,550000,confirmed
+B0047,Hanoi,2026-01-17,4,600000,confirmed
+B0048,Hanoi,2026-03-22,2,550000,confirmed
+B0049,Da Nang,2026-02-22,4,800000,confirmed
+B0050,Hoi An,2026-01-22,3,700000,confirmed
+B0051,Da Nang,2026-03-09,1,700000,confirmed
+B0052,Da Lat,2026-01-07,2,450000,confirmed
+B0053,Da Lat,2026-03-21,3,400000,confirmed
+B0054,Hoi An,2026-02-25,6,700000,cancelled
+B0055,Da Lat,2026-01-27,4,600000,cancelled
+B0056,Hanoi,2026-01-10,4,500000,confirmed
+B0057,Hoi An,2026-01-19,4,600000,confirmed
+B0058,Da Lat,2026-03-18,1,500000,confirmed
+B0059,Hanoi,2026-03-11,4,500000,confirmed
+B0060,Hoi An,2026-02-08,1,550000,confirmed
+B0061,Da Lat,2026-02-19,6,500000,cancelled
+B0062,Hanoi,2026-01-28,6,600000,confirmed
+B0063,Da Lat,2026-01-19,2,400000,confirmed
+B0064,Da Lat,2026-02-06,4,400000,confirmed
+B0065,Da Lat,2026-03-29,5,600000,cancelled
+B0066,Hoi An,2026-01-30,6,750000,confirmed
+B0067,Da Lat,2026-01-25,5,400000,confirmed
+B0068,Da Lat,2026-01-21,5,500000,confirmed
+B0069,Da Lat,2026-01-21,1,400000,confirmed
+B0070,Da Lat,2026-03-29,2,550000,confirmed
+B0071,Da Lat,2026-02-18,6,400000,confirmed
+B0072,Hanoi,2026-03-28,2,450000,confirmed
+B0073,Hoi An,2026-01-29,4,650000,confirmed
+B0074,Hoi An,2026-01-23,5,550000,confirmed
+B0075,Hoi An,2026-03-06,5,700000,confirmed
+B0076,Hanoi,2026-03-01,2,500000,confirmed
+B0077,Hoi An,2026-01-28,2,650000,confirmed
+B0078,Da Nang,2026-01-12,3,800000,confirmed
+B0079,Da Lat,2026-02-25,2,500000,cancelled
+B0080,Da Nang,2026-02-08,4,750000,confirmed
+B0081,Da Nang,2026-01-20,3,800000,confirmed
+B0082,Hanoi,2026-01-08,4,600000,confirmed
+B0083,Da Lat,2026-03-09,5,450000,confirmed
+B0084,Hanoi,2026-01-23,3,650000,cancelled
+B0085,Da Nang,2026-02-26,2,750000,confirmed
+B0086,Hanoi,2026-03-01,1,600000,confirmed
+B0087,Hanoi,2026-02-08,2,650000,confirmed
+B0088,Hanoi,2026-01-23,6,550000,confirmed
+B0089,Hoi An,2026-03-30,4,750000,confirmed
+B0090,Hoi An,2026-03-06,4,750000,confirmed
+B0091,Da Lat,2026-03-08,3,450000,confirmed
+B0092,Hoi An,2026-03-10,4,700000,confirmed
+B0093,Hanoi,2026-01-26,2,500000,confirmed
+B0094,Hanoi,2026-01-21,5,600000,cancelled
+B0095,Da Nang,2026-02-18,3,650000,confirmed
+B0096,Da Lat,2026-02-22,5,600000,confirmed
+B0097,Da Nang,2026-01-01,3,750000,confirmed
+B0098,Da Lat,2026-02-07,5,500000,confirmed
+B0099,Hanoi,2026-01-20,3,450000,confirmed
+B0100,Hoi An,2026-02-06,1,650000,cancelled
+B0101,Hoi An,2026-01-03,3,650000,cancelled
+B0102,Hoi An,2026-01-13,3,550000,confirmed
+B0103,Hanoi,2026-01-30,5,500000,confirmed
+B0104,Da Lat,2026-01-23,1,400000,confirmed
+B0105,Da Lat,2026-02-01,4,550000,confirmed
+B0106,Da Lat,2026-03-27,2,400000,confirmed
+B0107,Hanoi,2026-03-02,4,500000,confirmed
+B0108,Da Lat,2026-01-16,4,550000,cancelled
+B0109,Da Lat,2026-03-28,1,400000,confirmed
+B0110,Hoi An,2026-03-28,3,700000,cancelled
+B0111,Hoi An,2026-02-26,1,700000,confirmed
+B0112,Hoi An,2026-01-11,6,700000,confirmed
+B0113,Da Nang,2026-02-03,4,650000,confirmed
+B0114,Da Lat,2026-01-10,6,550000,confirmed
+B0115,Hoi An,2026-02-09,5,750000,confirmed
+B0116,Da Lat,2026-02-18,3,500000,confirmed
+B0117,Da Nang,2026-03-18,5,600000,confirmed
+B0118,Hanoi,2026-02-11,4,500000,cancelled
+B0119,Da Lat,2026-01-17,2,550000,confirmed
+B0120,Da Lat,2026-03-05,2,400000,confirmed
+B0121,Hanoi,2026-03-06,3,600000,confirmed
+B0122,Hoi An,2026-02-14,5,550000,confirmed
+B0123,Hoi An,2026-01-28,4,650000,confirmed
+B0124,Da Nang,2026-03-09,2,750000,confirmed
+B0125,Da Nang,2026-01-11,2,600000,confirmed
+B0126,Da Lat,2026-01-17,2,500000,confirmed
+B0127,Da Lat,2026-02-17,2,400000,confirmed
+B0128,Hanoi,2026-01-17,1,550000,confirmed
+B0129,Da Lat,2026-02-19,5,400000,confirmed
+B0130,Da Nang,2026-03-20,4,700000,confirmed
+B0131,Hanoi,2026-01-05,6,550000,confirmed
+B0132,Da Nang,2026-01-07,4,600000,cancelled
+B0133,Hoi An,2026-01-28,6,550000,confirmed
+B0134,Hoi An,2026-03-13,2,650000,confirmed
+B0135,Da Nang,2026-03-19,6,650000,confirmed
+B0136,Hoi An,2026-03-08,6,600000,confirmed
+B0137,Hoi An,2026-01-15,2,550000,cancelled
+B0138,Da Nang,2026-02-23,2,650000,confirmed
+B0139,Hoi An,2026-02-10,5,750000,confirmed
+B0140,Hoi An,2026-03-01,6,650000,confirmed
+B0141,Hoi An,2026-03-23,5,550000,confirmed
+B0142,Da Nang,2026-03-09,4,650000,cancelled
+B0143,Hoi An,2026-03-04,6,650000,confirmed
+B0144,Hanoi,2026-01-04,3,500000,confirmed
+B0145,Hanoi,2026-03-28,6,550000,confirmed
+B0146,Da Lat,2026-03-02,2,400000,confirmed
+B0147,Da Nang,2026-02-28,6,600000,confirmed
+B0148,Hoi An,2026-02-14,1,600000,confirmed
+B0149,Hoi An,2026-03-19,2,700000,confirmed
+B0150,Da Lat,2026-03-15,4,500000,confirmed
+B0151,Da Nang,2026-03-29,3,700000,confirmed
+B0152,Hoi An,2026-02-18,3,550000,confirmed
+B0153,Da Lat,2026-02-26,5,450000,confirmed
+B0154,Da Lat,2026-02-09,5,400000,confirmed
+B0155,Hoi An,2026-01-22,1,650000,confirmed
+B0156,Hanoi,2026-03-31,6,550000,cancelled
+B0157,Da Lat,2026-02-14,5,500000,confirmed
+B0158,Da Lat,2026-03-30,2,500000,confirmed
+B0159,Da Lat,2026-02-15,6,600000,confirmed
+B0160,Da Lat,2026-02-07,6,500000,confirmed
+B0161,Da Nang,2026-01-27,4,800000,confirmed
+B0162,Hanoi,2026-02-18,3,550000,confirmed
+B0163,Da Nang,2026-01-29,2,750000,confirmed
+B0164,Hanoi,2026-03-11,1,600000,confirmed
+B0165,Da Lat,2026-02-04,4,600000,confirmed
+B0166,Da Nang,2026-01-04,4,700000,confirmed
+B0167,Da Lat,2026-02-09,4,500000,confirmed
+B0168,Da Nang,2026-02-28,1,700000,confirmed
+B0169,Da Nang,2026-03-04,4,800000,confirmed
+B0170,Da Lat,2026-02-04,2,550000,confirmed
+B0171,Da Lat,2026-01-04,1,550000,confirmed
+B0172,Da Lat,2026-03-09,3,400000,confirmed
+B0173,Da Lat,2026-02-09,5,600000,cancelled
+B0174,Da Lat,2026-01-27,3,400000,confirmed
+B0175,Hoi An,2026-03-13,2,550000,confirmed
+B0176,Hoi An,2026-01-22,6,550000,confirmed
+B0177,Da Nang,2026-01-23,1,800000,confirmed
+B0178,Hoi An,2026-01-15,3,600000,confirmed
+B0179,Hoi An,2026-02-08,2,750000,confirmed
+B0180,Da Nang,2026-02-13,2,700000,confirmed
+B0181,Da Lat,2026-01-27,6,550000,confirmed
+B0182,Hoi An,2026-03-03,5,550000,confirmed
+B0183,Da Nang,2026-03-23,2,750000,confirmed
+B0184,Da Nang,2026-02-27,4,750000,confirmed
+B0185,Hoi An,2026-03-17,4,750000,confirmed
+B0186,Da Nang,2026-02-09,4,750000,cancelled
+B0187,Da Nang,2026-03-09,2,600000,confirmed
+B0188,Da Lat,2026-02-17,6,600000,confirmed
+B0189,Da Lat,2026-02-13,5,550000,confirmed
+B0190,Hanoi,2026-03-28,1,650000,confirmed
+B0191,Hoi An,2026-03-30,6,750000,confirmed
+B0192,Da Lat,2026-01-02,4,500000,confirmed
+B0193,Hoi An,2026-02-22,5,750000,cancelled
+B0194,Hanoi,2026-01-03,6,550000,confirmed
+B0195,Hanoi,2026-01-06,5,650000,confirmed
+B0196,Da Nang,2026-01-13,6,650000,confirmed
+B0197,Hanoi,2026-03-21,1,550000,confirmed
+B0198,Hoi An,2026-03-27,3,700000,confirmed
+B0199,Da Nang,2026-01-09,3,700000,confirmed
+B0200,Hanoi,2026-02-03,3,650000,confirmed
+B0201,Hanoi,2026-03-03,4,650000,confirmed
+B0202,Da Nang,2026-01-18,1,800000,confirmed
+B0203,Hoi An,2026-02-27,4,550000,confirmed
+B0204,Hanoi,2026-01-12,4,450000,confirmed
+B0205,Hanoi,2026-01-20,6,500000,cancelled
+B0206,Da Lat,2026-01-01,6,400000,cancelled
+B0207,Da Nang,2026-01-16,4,600000,cancelled
+B0208,Da Lat,2026-01-22,2,400000,cancelled
+B0209,Hoi An,2026-02-17,5,650000,confirmed
+B0210,Hoi An,2026-01-10,4,750000,cancelled
+B0211,Da Lat,2026-03-20,4,500000,confirmed
+B0212,Hanoi,2026-02-13,3,600000,confirmed
+B0213,Da Lat,2026-01-07,1,550000,cancelled
+B0214,Da Nang,2026-02-26,4,650000,confirmed
+B0215,Hoi An,2026-02-10,4,550000,confirmed
+B0216,Da Lat,2026-02-28,5,550000,confirmed
+B0217,Da Nang,2026-01-21,3,700000,confirmed
+B0218,Hanoi,2026-02-08,4,500000,confirmed
+B0219,Da Lat,2026-01-07,5,400000,cancelled
+B0220,Hoi An,2026-03-15,4,650000,confirmed
+B0221,Da Nang,2026-01-12,3,750000,confirmed
+B0222,Da Lat,2026-03-06,6,550000,confirmed
+B0223,Hoi An,2026-01-20,4,600000,cancelled
+B0224,Da Lat,2026-02-03,5,500000,confirmed
+B0225,Da Lat,2026-03-29,5,550000,confirmed
+B0226,Hanoi,2026-03-25,5,500000,confirmed
+B0227,Hoi An,2026-01-28,3,550000,confirmed
+B0228,Hoi An,2026-02-06,1,700000,cancelled
+B0229,Hoi An,2026-01-20,3,600000,confirmed
+B0230,Hoi An,2026-03-11,4,550000,cancelled
+B0231,Hanoi,2026-02-25,5,500000,confirmed
+B0232,Da Nang,2026-02-09,2,750000,cancelled
+B0233,Da Nang,2026-01-26,5,700000,confirmed
+B0234,Hanoi,2026-02-05,4,450000,confirmed
+B0235,Hanoi,2026-01-13,2,500000,cancelled
+B0236,Hoi An,2026-01-16,3,700000,confirmed
+B0237,Da Lat,2026-03-14,1,600000,cancelled
+B0238,Hanoi,2026-03-24,6,550000,confirmed
+B0239,Hoi An,2026-02-07,1,550000,confirmed
+B0240,Da Lat,2026-02-25,5,600000,cancelled

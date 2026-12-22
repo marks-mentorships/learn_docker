@@ -1,0 +1,23 @@
+# Exercise: Port is already allocated
+#
+# Two web servers, and one of them does not start.
+#
+# 1. Start them:  docker compose up -d      Read the error.
+# 2. Which of the two numbers in a ports line must be unique on your computer?
+# 3. Keep site on 18088. Move docs to 18089. Change nothing else.
+# 4. Start again and open both pages. Then press v.
+#
+# Start over:  docker compose down
+
+name: dlearn-clash
+
+services:
+  site:
+    image: nginx:1.30.9-alpine
+    ports:
+      - "127.0.0.1:18088:80"
+
+  docs:
+    image: nginx:1.30.9-alpine
+    ports:
+      - "127.0.0.1:18088:80"

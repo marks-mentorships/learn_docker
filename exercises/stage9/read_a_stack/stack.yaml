@@ -1,0 +1,62 @@
+# A teaching file in the style of a workflow tool's stack. Given: do not edit.
+name: dlearn-read
+
+x-common: &common
+  image: ${APP_IMAGE:-python:3.13.18-slim-bookworm}
+  environment: &common-env
+    APP__DATABASE: postgresql://app:app@metadata/app
+    APP__LOAD_EXAMPLES: "false"
+  volumes:
+    - ./dags:/opt/app/dags:ro
+    - ./logs:/opt/app/logs
+  user: "${APP_UID:-50000}:0"
+  depends_on: &common-depends
+    metadata:
+      condition: service_healthy
+
+services:
+  metadata:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "app"]
+      interval: 5s
+      retries: 5
+    volumes:
+      - metadata-data:/var/lib/postgresql/data
+
+  init:
+    <<: *common
+    command: ["python", "-c", "print('create tables')"]
+
+  scheduler:
+    <<: *common
+    command: ["python", "-c", "print('scheduler')"]
+    depends_on:
+      <<: *common-depends
+      init:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *common
+    command: ["python", "-c", "print('worker')"]
+    environment:
+      <<: *common-env
+      APP__WORKER_SLOTS: "4"
+
+  web:
+    <<: *common
+    command: ["python", "-m", "http.server", "8080"]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-18090}:8080"
+
+  monitor:
+    <<: *common
+    command: ["python", "-c", "print('monitor')"]
+    profiles: ["debug"]
+
+volumes:
+  metadata-data:

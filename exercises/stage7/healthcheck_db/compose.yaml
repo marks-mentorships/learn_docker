@@ -1,0 +1,24 @@
+# Exercise: Teach Docker when Postgres is ready
+#
+# "Up" only means that the process started. Add a healthcheck, so Docker knows
+# when the database answers.
+#
+# 1. Add a healthcheck to db that runs this command:
+#      pg_isready -h 127.0.0.1 -U homestay -d bookings
+#    Check every 2 seconds, give each try 3 seconds, allow 15 tries.
+#    (-h 127.0.0.1 matters: the lesson says why.)
+# 2. Start it:  docker compose up -d
+# 3. Watch the status go from starting to healthy:  docker compose ps
+# 4. Press v.
+#
+# Start over:  docker compose down -v
+
+name: dlearn-health
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: homestay
+      POSTGRES_PASSWORD: learn-docker
+      POSTGRES_DB: bookings

@@ -1,0 +1,23 @@
+# Exercise: Read a stack you did not write
+#
+# stack.yaml looks like the files that come with Airflow and Spark: shared
+# settings, variables with defaults, health conditions, a job that runs once.
+# You do not start it. You read it.
+#
+# 1. Open stack.yaml.
+# 2. Let Compose fill in the variables and shared settings for you:
+#      docker compose -f stack.yaml config
+# 3. Write the answers below. Then press v.
+
+# How many services start with a plain "docker compose up"? (one has a profile)
+services_started=
+# The port you open in your browser for the web page
+web_host_port=
+# The service that runs once and must finish before scheduler starts
+runs_once=
+# The value of APP__DATABASE inside the worker service, only the host name in it
+database_host=
+# May the containers write to the dags folder? yes or no
+dags_writable=
+# The name of the profile that also starts monitor
+monitor_profile=

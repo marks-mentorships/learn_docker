@@ -1,0 +1,39 @@
+# Exercise: Database, loader and API
+#
+# Add the last piece: a small API that answers with bookings per city. It must
+# start only after the load has finished without an error.
+#
+# 1. Add a service named api:
+#      - build it from ./api
+#      - DB_HOST and DB_PASSWORD, the same values as load
+#      - it listens on port 8000 in the container; publish that on your
+#        computer as 18088, for 127.0.0.1 only
+#      - it depends on load, with the condition that load completed successfully
+# 2. Start it:  docker compose up -d --build
+# 3. Open http://localhost:18088/cities in your browser. Then press v.
+#
+# Start over:  docker compose down -v
+
+name: dlearn-app
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: homestay
+      POSTGRES_PASSWORD: learn-docker
+      POSTGRES_DB: bookings
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "homestay", "-d", "bookings"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  load:
+    build: ./load
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: learn-docker
+    depends_on:
+      db:
+        condition: service_healthy

@@ -1,0 +1,4 @@
+last_log_line=reading file
+exit_code=137
+oom_killed=true
+limit_mb=64

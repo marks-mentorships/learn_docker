@@ -1,0 +1,36 @@
+# Exercise: Make the loader wait
+#
+# This loader tries once. Postgres is not ready yet, so the load fails:
+#
+#   docker compose up -d --build
+#   docker compose logs load        "Connection refused"
+#
+# 1. Change depends_on, so load starts only when db is healthy.
+# 2. Start from zero and look again:
+#      docker compose down -v
+#      docker compose up -d --build
+#      docker compose logs load     "loaded 240 bookings"
+# 3. Press v.
+
+name: dlearn-wait
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: homestay
+      POSTGRES_PASSWORD: learn-docker
+      POSTGRES_DB: bookings
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "homestay", "-d", "bookings"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  load:
+    build: ./load
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: learn-docker
+    depends_on:
+      - db

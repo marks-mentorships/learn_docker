@@ -1,0 +1,28 @@
+# Exercise: A database and a loader in one stack
+#
+# The folder load/ has a Dockerfile and a Python script that writes 240 bookings
+# into Postgres. Run it next to the database.
+#
+# 1. Add a second service named load:
+#      - build it from the folder ./load
+#      - give it these environment variables:
+#          DB_HOST       the name of the database service
+#          DB_PASSWORD   learn-docker
+# 2. Keep the database files in a named volume called pgdata:
+#      - mount it in db at /var/lib/postgresql/data
+#      - declare it at the bottom of the file, under volumes:
+# 3. Start it:  docker compose up -d --build
+#    Read the loader:  docker compose logs load
+# 4. Press v.
+#
+# Start over:  docker compose down -v
+
+name: dlearn-stack
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: homestay
+      POSTGRES_PASSWORD: learn-docker
+      POSTGRES_DB: bookings
