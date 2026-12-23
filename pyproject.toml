@@ -9,7 +9,7 @@ description = "Learn Docker: an interactive terminal course for people who work 
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "learn-engine @ git+https://github.com/marks-mentorships/learn_engine@v0.1.1",
+    "learn-engine @ git+https://github.com/marks-mentorships/learn_engine@v0.1.2",
 ]
 
 [dependency-groups]

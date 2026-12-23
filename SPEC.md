@@ -54,7 +54,7 @@ Every scaffold, solution, support file and check rule in this file was run on 22
 | Docker Engine | 24 or newer | Stated minimum. Tested on 29.8.2 only |
 | Docker Compose | 2.20 or newer | Checked by `docker_ready`. Tested on 5.5.0 only |
 | Python on the computer | 3.11 or newer | For the course command |
-| `learn_engine` | `v0.1.1` | |
+| `learn_engine` | `v0.1.2` | |
 
 The four tagged images and `hello-world` were pulled, and both Python packages were installed and imported on the host and inside the images. All images except `hello-world` were checked for `amd64` and `arm64` manifests.
 
@@ -4105,7 +4105,7 @@ description = "Learn Docker: an interactive terminal course for people who work 
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "learn-engine @ git+https://github.com/marks-mentorships/learn_engine@v0.1.1",
+    "learn-engine @ git+https://github.com/marks-mentorships/learn_engine@v0.1.2",
 ]
 
 [dependency-groups]

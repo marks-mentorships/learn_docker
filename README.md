@@ -88,7 +88,7 @@ The course runs in one terminal window. Do the exercises in a second one.
 | `l` | Open the lesson |
 | `v` | Check your work |
 | `h` | Show the hints |
-| `n` | Next item (an exercise must pass first). This also marks the item as done in `docker-learn list` |
+| `n` | Next item (an exercise must pass first). `docker-learn list` shows a lesson as done after this, and an exercise as done once it passes |
 | `s` | Skip this exercise |
 | `p` | Previous item |
 | `c` | Open the list of all lessons |
