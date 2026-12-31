@@ -1,6 +1,6 @@
 # Course card: Learn Docker
 
-Docker for people who work with data: containers, Dockerfiles and Compose stacks. The learner completes one file per exercise (`run.sh`, `facts.txt`, `Dockerfile` or `compose.yaml`) and types Docker commands in a second terminal. The course runs the file from a clean start and looks at what Docker then has.
+Docker for people who work with data: containers, Dockerfiles and Compose stacks. The learner completes one file per exercise, for example `run.sh`, `facts.txt`, a `Dockerfile` or a `compose.yaml`, and types Docker commands in a second terminal. The course runs the file from a clean start and looks at what Docker then has.
 
 - **Command:** `docker-learn`, installed in the course's `.venv`. From your shell, run it as `.venv/bin/docker-learn`. If `.venv` is missing, the learner has not installed the course yet: send them to "Start" in `README.md`.
 - **Stages and place:** `.venv/bin/docker-learn list`. `>>` marks the item the course is on. Its id is the first line of `progress.txt` after the warning (no file yet: the first item).
