@@ -1,3 +1,7 @@
+@AGENTS.md
+
+Everything below is the authoring guide: it applies only when a maintainer asks you to change the course itself, not when you help a learner.
+
 # learn_docker: authoring guide
 
 An interactive, rustlings-style CLI course for Docker (`docker-learn`), for people who work with data. It runs on **Mac** (zsh) and on **Windows through WSL** (Ubuntu, bash). Learners know the terminal, git, basic SQL and basic Python. Do not teach those again. Link to [learn_terminal](https://github.com/marks-mentorships/learn_terminal) or [learn_git_github](https://github.com/marks-mentorships/learn_git_github) when needed.

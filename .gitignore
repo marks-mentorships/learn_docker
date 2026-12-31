@@ -9,6 +9,7 @@ build/
 progress.txt
 curriculum.html
 certificate.html
+tutor-state.md
 exercises/stage2/copy_out/summary.csv
 exercises/stage3/file_owner/out/
 exercises/stage5/dockerignore/db.secret
